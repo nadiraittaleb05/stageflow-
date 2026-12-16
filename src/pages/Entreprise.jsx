@@ -3,14 +3,19 @@ import {
   BriefcaseBusiness,
   Check,
   Download,
+  FileCheck2,
   FilePlus2,
-  Mail,
   Pencil,
   UsersRound,
   X,
 } from "../components/icons.jsx";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/auth.js";
+import DashboardSidebar from "../components/DashboardSidebar.jsx";
+import FormField from "../components/FormField.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+import StageTasks from "../components/StageTasks.jsx";
+import UicLogo from "../components/UicLogo.jsx";
 import {
   closeOffer,
   createOffer,
@@ -23,18 +28,19 @@ import {
   updateApplication,
   updateOffer,
 } from "../services/entreprise.js";
-import "../styles/entreprise.css";
 
 const tabs = [
   { id: "offres", label: "Mes offres", icon: BriefcaseBusiness },
   { id: "candidatures", label: "Candidatures", icon: FilePlus2 },
   { id: "stagiaires", label: "Stagiaires présents", icon: UsersRound },
+  { id: "taches", label: "Tâches", icon: FileCheck2 },
 ];
 
 const applicationFilters = [
   { id: "non-traitee", label: "Non traitées" },
   { id: "acceptee", label: "Acceptées" },
   { id: "refusee", label: "Refusées" },
+  { id: "annulee", label: "Annulées" },
 ];
 
 const emptyOffer = {
@@ -62,16 +68,9 @@ function studentName(application) {
 function getApplicationFilter(status) {
   if (status === "EN_ATTENTE") return "non-traitee";
   if (status === "REFUSEE") return "refusee";
-  if (["ACCEPTEE", "EN_COURS", "TERMINE"].includes(status)) return "acceptee";
+  if (status === "ANNULEE") return "annulee";
+  if (["EN_COURS", "TERMINE"].includes(status)) return "acceptee";
   return null;
-}
-
-function gmailComposeUrl(application) {
-  const email = application.etudiant.user.email;
-  const subject = `Votre candidature acceptée - ${application.offre.titre}`;
-  const body = `Bonjour ${studentName(application)},\n\nNous avons le plaisir de vous informer que votre candidature pour l’offre « ${application.offre.titre} » a été acceptée. Nous vous contacterons prochainement pour la suite des démarches.\n\nCordialement,\n${application.offre.entreprise?.nom || "L’entreprise"}`;
-
-  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 function fetchCompanyData() {
@@ -82,6 +81,7 @@ function fetchCompanyData() {
 export default function Entreprise() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("offres");
+  const [taskStageId, setTaskStageId] = useState(null);
   const [applicationFilter, setApplicationFilter] = useState("non-traitee");
   const [offers, setOffers] = useState([]);
   const [applications, setApplications] = useState([]);
@@ -90,6 +90,7 @@ export default function Entreprise() {
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState("");
   const [offerDialog, setOfferDialog] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
   const [finishTarget, setFinishTarget] = useState(null);
   const [finishNote, setFinishNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -150,8 +151,16 @@ export default function Entreprise() {
     }
   }
 
+  function openOfferForm(offer) {
+    setFormErrors({});
+    setMessage("");
+    setSuccess("");
+    setOfferDialog({ ...offer });
+  }
+
   async function submitOffer(event) {
     event.preventDefault();
+    setFormErrors({});
     setBusy(true);
     setMessage("");
     try {
@@ -171,7 +180,8 @@ export default function Entreprise() {
       setOfferDialog(null);
       await refresh();
     } catch (error) {
-      setMessage(error.message);
+      if (error.fields) setFormErrors(error.fields);
+      else setMessage(error.status === 401 ? "Votre session a expiré. Reconnectez-vous avec votre compte entreprise." : error.message);
     } finally {
       setBusy(false);
     }
@@ -233,6 +243,7 @@ export default function Entreprise() {
   async function submitFinish(event) {
     event.preventDefault();
     if (!finishTarget) return;
+    setFormErrors({});
     setBusy(true);
     setMessage("");
     try {
@@ -246,13 +257,16 @@ export default function Entreprise() {
       setSuccess("Stage clôturé et évaluation enregistrée.");
       await refresh();
     } catch (error) {
-      setMessage(error.message);
+      if (error.fields) setFormErrors(error.fields);
+      else setMessage(error.message);
     } finally {
       setBusy(false);
     }
   }
 
   function openFinish(trainee) {
+    setFormErrors({});
+    setMessage("");
     setFinishNote("");
     setFinishTarget(trainee);
   }
@@ -262,10 +276,17 @@ export default function Entreprise() {
     setFinishNote("");
   }
 
+  function openStageTasks(stageId) {
+    setTaskStageId(stageId);
+    setActiveTab("taches");
+    setSuccess("");
+  }
+
   return (
-    <div className="company-shell">
+    <div className="company-shell dashboard-company">
       <header className="company-header">
         <a className="brand inline-flex items-center whitespace-nowrap text-[22px] font-extrabold leading-none tracking-[-1.2px] text-[#123b55]" href="/home" aria-label="StageFlow, espace entreprise">
+          <UicLogo />
           <span>Stage<strong className="text-[#168bc9]">Flow</strong></span>
         </a>
         <div>
@@ -276,6 +297,8 @@ export default function Entreprise() {
         </div>
       </header>
 
+      <DashboardSidebar title={offers[0]?.entreprise?.nom || "Votre entreprise"} subtitle="Espace entreprise" items={tabs} active={activeTab} onSelect={(id) => { setActiveTab(id); setSuccess(""); }} onLogout={handleLogout} companyLogo />
+
       <main className="company-main">
         <div className="company-heading">
           <div>
@@ -284,7 +307,7 @@ export default function Entreprise() {
             <p>Publiez vos offres et accompagnez vos futurs stagiaires.</p>
           </div>
           {activeTab === "offres" && (
-            <button type="button" className="company-primary" onClick={() => setOfferDialog({ ...emptyOffer })}>
+            <button type="button" className="company-primary" onClick={() => openOfferForm(emptyOffer)}>
               <FilePlus2 size={18} /> Créer une offre
             </button>
           )}
@@ -299,12 +322,12 @@ export default function Entreprise() {
               onClick={() => { setActiveTab(id); setSuccess(""); }}
             >
               <Icon size={18} /> {label}
-              <span>{id === "offres" ? offers.length : id === "candidatures" ? applications.length : trainees.length}</span>
+              {id !== "taches" && <span>{id === "offres" ? offers.length : id === "candidatures" ? applications.length : trainees.length}</span>}
             </button>
           ))}
         </nav>
 
-        {message && <p className="company-alert" role="alert">{message}</p>}
+        {message && !offerDialog && !finishTarget && <p className="company-alert" role="alert">{message}</p>}
         {success && <p className="company-success" role="status">{success}</p>}
 
         {loading ? (
@@ -314,7 +337,7 @@ export default function Entreprise() {
             {offers.map((offer) => (
               <article className="company-card" key={offer.id}>
                 <div className="company-card-top">
-                  <span className={offer.statut === "OUVERTE" ? "company-status open" : "company-status"}>{offer.statut === "OUVERTE" ? "Ouverte" : "Clôturée"}</span>
+                  <StatusBadge type="offre" value={offer.statut} />
                   <span className="company-muted">{offer.candidatures_count || 0} candidature(s)</span>
                 </div>
                 <h2>{offer.titre}</h2>
@@ -325,7 +348,7 @@ export default function Entreprise() {
                   <div><dt>Lieu</dt><dd>{offer.lieu || "À définir"}</dd></div>
                 </dl>
                 <div className="company-card-actions">
-                  <button type="button" className="company-secondary" onClick={() => setOfferDialog({ ...offer })}>
+                  <button type="button" className="company-secondary" onClick={() => openOfferForm(offer)}>
                     <Pencil size={16} /> Modifier
                   </button>
                   {offer.statut === "OUVERTE" && (
@@ -361,7 +384,7 @@ export default function Entreprise() {
             {visibleApplications.map((application) => (
               <article className="company-card" key={application.id}>
                 <div className="company-card-top">
-                  <span className={`company-status ${application.statut === "ACCEPTEE" ? "open" : ""}`}>{application.statut.replace("_", " ")}</span>
+                  <StatusBadge type="candidature" value={application.statut} />
                   <span className="company-muted">{application.offre.titre}</span>
                 </div>
                 <h2>{studentName(application)}</h2>
@@ -387,22 +410,15 @@ export default function Entreprise() {
                       <button type="button" className="company-danger" onClick={() => handleApplication(application.id, "REFUSEE")}>Refuser</button>
                     </>
                   )}
-                  {application.statut === "ACCEPTEE" && (
+                  {["EN_COURS", "TERMINE"].includes(application.statut) && (
                     <>
                       <button type="button" className="company-secondary" onClick={() => handleConvention(application)}>
                         <Download size={16} /> Télécharger la convention
                       </button>
-                      {application.etudiant?.user?.email ? (
-                        <a className="company-secondary" href={gmailComposeUrl(application)} target="_blank" rel="noopener noreferrer">
-                          <Mail size={16} /> Informer l’étudiant
-                        </a>
-                      ) : <span className="company-muted">E-mail étudiant non renseigné</span>}
+                      <button type="button" className="company-secondary" onClick={() => openStageTasks(application.id)}>
+                        <FileCheck2 size={16} /> Planning des tâches
+                      </button>
                     </>
-                  )}
-                  {["EN_COURS", "TERMINE"].includes(application.statut) && (
-                    <button type="button" className="company-secondary" onClick={() => handleConvention(application)}>
-                      <Download size={16} /> Télécharger la convention
-                    </button>
                   )}
                 </div>
               </article>
@@ -411,24 +427,27 @@ export default function Entreprise() {
               <div className="company-empty">
                 {applications.length === 0
                   ? "Aucune candidature reçue."
-                  : `Aucune candidature ${applicationFilter === "non-traitee" ? "non traitée" : applicationFilter === "acceptee" ? "acceptée" : "refusée"}.`}
+                  : `Aucune candidature dans « ${applicationFilters.find(({ id }) => id === applicationFilter).label} ».`}
               </div>
             )}
             </section>
           </>
+        ) : activeTab === "taches" ? (
+          <StageTasks applications={applications} company selectedId={taskStageId} onSelect={setTaskStageId} />
         ) : (
           <section className="company-grid">
             {trainees.map((trainee) => (
               <article className="company-card" key={trainee.id}>
-                <div className="company-card-top"><span className="company-status open">Stage en cours</span></div>
+                <div className="company-card-top"><StatusBadge type="candidature" value={trainee.statut} /></div>
                 <h2>{studentName(trainee)}</h2>
                 <p className="company-description">{trainee.offre.titre}</p>
                 <p className="company-student-contact">
                   {displayDate(trainee.date_debut)} – {displayDate(trainee.date_fin)}
                 </p>
-                <button type="button" className="company-primary" onClick={() => openFinish(trainee)}>
-                  Fin de stage
-                </button>
+                <div className="company-card-actions">
+                  <button type="button" className="company-primary" onClick={() => openStageTasks(trainee.id)}><FileCheck2 size={16} /> Planning des tâches</button>
+                  <button type="button" className="company-secondary" onClick={() => openFinish(trainee)}>Fin de stage</button>
+                </div>
               </article>
             ))}
             {trainees.length === 0 && <div className="company-empty">Aucun stagiaire en cours.</div>}
@@ -442,20 +461,30 @@ export default function Entreprise() {
         }}>
           <section className="company-modal" role="dialog" aria-modal="true" aria-labelledby="offer-dialog-title">
             <button type="button" className="company-modal-close" aria-label="Fermer" onClick={() => setOfferDialog(null)}><X size={20} /></button>
-            <h2 id="offer-dialog-title">{offerDialog.id ? "Modifier l’offre" : "Créer une offre"}</h2>
+            <div className="uic-form-heading"><UicLogo /><h2 id="offer-dialog-title">{offerDialog.id ? "Modifier l’offre" : "Créer une offre"}</h2></div>
             <form className="company-form" onSubmit={submitOffer}>
-              <label>Titre<input name="titre" defaultValue={offerDialog.titre} required maxLength="255" /></label>
-              <label>Description<textarea name="description" defaultValue={offerDialog.description} required rows="4" /></label>
-              <div className="company-form-row">
-                <label>Nombre de places<input name="places" type="number" min="1" defaultValue={offerDialog.places || 1} required /></label>
-                <label>Durée (mois)<input name="duree" type="number" min="1" defaultValue={offerDialog.duree || ""} /></label>
-              </div>
-              <label>Lieu<input name="lieu" defaultValue={offerDialog.lieu || ""} /></label>
-              <label>Compétences<textarea name="competences" defaultValue={offerDialog.competences || ""} rows="2" /></label>
-              <div className="company-form-row">
-                <label>Date de début<input name="date_debut" type="date" defaultValue={offerDialog.date_debut?.slice(0, 10) || ""} /></label>
-                <label>Date de fin<input name="date_fin" type="date" defaultValue={offerDialog.date_fin?.slice(0, 10) || ""} /></label>
-              </div>
+              <fieldset className="uic-form-section">
+                <legend>Mission</legend>
+                <FormField label="Titre" error={formErrors.titre?.[0]}><input name="titre" defaultValue={offerDialog.titre} required maxLength="255" /></FormField>
+                <FormField label="Description" error={formErrors.description?.[0]}><textarea name="description" defaultValue={offerDialog.description} required rows={4} /></FormField>
+              </fieldset>
+              <fieldset className="uic-form-section">
+                <legend>Dates et lieu</legend>
+                <div className="company-form-row">
+                  <FormField label="Date de début" error={formErrors.date_debut?.[0]}><input name="date_debut" type="date" defaultValue={offerDialog.date_debut?.slice(0, 10) || ""} /></FormField>
+                  <FormField label="Date de fin" error={formErrors.date_fin?.[0]}><input name="date_fin" type="date" defaultValue={offerDialog.date_fin?.slice(0, 10) || ""} /></FormField>
+                </div>
+                <div className="company-form-row">
+                  <FormField label="Lieu" error={formErrors.lieu?.[0]}><input name="lieu" defaultValue={offerDialog.lieu || ""} /></FormField>
+                  <FormField label="Durée (mois)" error={formErrors.duree?.[0]}><input name="duree" type="number" min="1" defaultValue={offerDialog.duree || ""} /></FormField>
+                </div>
+              </fieldset>
+              <fieldset className="uic-form-section">
+                <legend>Profil recherché</legend>
+                <FormField label="Nombre de places" error={formErrors.places?.[0]}><input name="places" type="number" min="1" defaultValue={offerDialog.places || 1} required /></FormField>
+                <FormField label="Compétences" error={formErrors.competences?.[0]}><textarea name="competences" defaultValue={offerDialog.competences || ""} rows={2} /></FormField>
+              </fieldset>
+              {message && <p className="company-alert" role="alert">{message}</p>}
               <button type="submit" className="company-primary" disabled={busy}>{busy ? "Enregistrement…" : offerDialog.id ? "Enregistrer" : "Publier l’offre"}</button>
             </form>
           </section>
@@ -468,12 +497,11 @@ export default function Entreprise() {
         }}>
           <section className="company-modal" role="dialog" aria-modal="true" aria-labelledby="finish-dialog-title">
             <button type="button" className="company-modal-close" aria-label="Fermer" onClick={closeFinish}><X size={20} /></button>
-            <p className="company-eyebrow">CLÔTURE DU STAGE</p>
-            <h2 id="finish-dialog-title">{studentName(finishTarget)}</h2>
-            <p className="company-description">{finishTarget.offre.titre}</p>
+            <div className="uic-form-heading"><UicLogo /><div><h2 id="finish-dialog-title">Clôturer le stage</h2><p>{studentName(finishTarget)} · {finishTarget.offre.titre}</p></div></div>
             <form className="company-form" onSubmit={submitFinish}>
-              <label>Note sur 20<input name="note" type="number" min="0" max="20" value={finishNote} onChange={(event) => setFinishNote(event.target.value)} required /></label>
-              <label>Commentaire<textarea name="commentaire" rows="4" maxLength="5000" placeholder="Commentaire sur l’expérience…" /></label>
+              <FormField label="Note sur 20" error={formErrors.note?.[0]}><input name="note" type="number" min="0" max="20" value={finishNote} onChange={(event) => setFinishNote(event.target.value)} required /></FormField>
+              <FormField label="Commentaire" error={formErrors.commentaire?.[0]}><textarea name="commentaire" rows="4" maxLength="5000" placeholder="Commentaire sur l’expérience…" /></FormField>
+              {message && <p className="company-alert" role="alert">{message}</p>}
               <button type="submit" className="company-primary" disabled={busy || finishNote === "" || Number(finishNote) < 0 || Number(finishNote) > 20}>
                 {busy ? "Validation…" : "Valider la fin du stage"}
               </button>

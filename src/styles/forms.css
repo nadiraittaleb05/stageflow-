@@ -1,0 +1,89 @@
+:root {
+  --uic-form-ink: #123b55;
+  --uic-form-blue: #0875a9;
+  --uic-form-line: #c7dce7;
+  --uic-form-error: #a32131;
+}
+
+:is(.auth-card, .student-profile-card, .student-modal, .company-modal, .stage-task-form, .uic-form-card) {
+  border-top: 4px solid var(--uic-form-blue);
+  border-radius: 16px;
+}
+
+.uic-form-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 13px 48px 13px 14px;
+  border-radius: 10px;
+  background: var(--uic-form-ink);
+  color: white;
+}
+
+.uic-form-heading h2 { margin: 0; color: inherit; font-size: 1.2rem; font-weight: 800; }
+.uic-form-heading p { margin: 2px 0 0; color: #d4e8f3; font-size: .85rem; }
+
+:is(.student-form, .company-form, .stage-task-form, .uic-form) :is(input:not([type="checkbox"], [type="radio"]), textarea, select),
+.auth-form .auth-input-wrap {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--uic-form-line);
+  border-radius: 9px;
+  background-color: #fbfdff;
+  color: var(--uic-form-ink);
+}
+
+:is(.student-form, .company-form, .stage-task-form, .uic-form) :is(input:not([type="checkbox"], [type="radio"]), textarea, select):focus-visible,
+.auth-form .auth-input-wrap:focus-within {
+  outline: 2px solid var(--uic-form-blue);
+  outline-offset: 2px;
+}
+
+:is(.student-form, .company-form, .stage-task-form, .uic-form) input[type="file"] {
+  width: 100%;
+  padding: 4px;
+  font-size: .85rem;
+}
+
+input[type="file"]::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #e8f3fa;
+  color: var(--uic-form-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uic-field { display: grid; min-width: 0; align-content: start; gap: 5px; }
+.uic-form .uic-field label { font-size: .85rem; font-weight: 700; }
+.uic-form .uic-field input { width: 100%; padding: 8px 12px; }
+.uic-field-hint { color: #526b7b; font-size: .8rem; }
+.uic-field-error, .uic-field .uic-field-error { color: var(--uic-form-error); font-size: .8rem; font-weight: 650; }
+:is(.student-form, .company-form, .stage-task-form, .uic-form) [aria-invalid="true"],
+.auth-input-wrap:has([aria-invalid="true"]) { border-color: var(--uic-form-error); }
+
+.uic-form-section { display: grid; min-inline-size: 0; gap: 12px; padding: 12px 0 0; border-top: 1px solid #dfebf1; }
+.uic-form-section[hidden] { display: none; }
+.uic-form-section legend { padding-inline-end: 8px; color: var(--uic-form-ink); font-weight: 800; }
+.uic-form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.uic-form-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+.uic-form-steps li { border-bottom: 3px solid #dce8ef; padding: 0 3px 7px; color: #526b7b; font-size: .8rem; font-weight: 700; }
+.uic-form-steps [aria-current="step"] { border-color: var(--uic-form-blue); color: #07577d; }
+
+.uic-application-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(650px, calc(100% - 24px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: clamp(14px, 3vw, 24px);
+  overflow: auto;
+}
+.uic-application-dialog::backdrop { background: rgb(15 36 66 / 58%); }
+.uic-form-close { position: absolute; top: clamp(22px, calc(3vw + 8px), 32px); right: clamp(22px, calc(3vw + 8px), 32px); display: grid; width: 38px; height: 38px; place-items: center; border-radius: 8px; background: #eaf4fa; color: var(--uic-form-ink); }
+.uic-step-title { color: var(--uic-form-ink); font-weight: 800; }
+.uic-application-dialog .student-primary { min-height: 44px; padding-inline: 16px; }

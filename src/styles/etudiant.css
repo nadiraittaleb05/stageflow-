@@ -203,15 +203,6 @@
   background: #e8f4fa;
 }
 
-.student-available {
-  padding: 5px 9px;
-  border-radius: 20px;
-  color: #18724d;
-  background: #e8f5ed;
-  font-size: 11px;
-  font-weight: 700;
-}
-
 .student-card h3,
 .student-application h3,
 .student-experience h3 {
@@ -333,32 +324,6 @@
 
 .student-application:first-child {
   border-top: 0;
-}
-
-.student-status {
-  display: inline-flex;
-  padding: 5px 9px;
-  border-radius: 20px;
-  color: #7a6640;
-  background: #faf3e4;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.status-acceptee,
-.status-en_cours {
-  color: #176e4b;
-  background: #e8f5ed;
-}
-
-.status-termine {
-  color: #176b8d;
-  background: #e9f4f8;
-}
-
-.status-refusee {
-  color: #a23e38;
-  background: #fff0ee;
 }
 
 .student-application h3 {
@@ -780,10 +745,6 @@
 .student-application {
   padding: 19px 0;
   border-color: #e8eff3;
-}
-
-.student-status {
-  padding: 6px 10px;
 }
 
 .student-profile-layout {

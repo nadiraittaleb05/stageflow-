@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, LogOut } from "../components/icons.jsx";
+import { LogOut } from "../components/icons.jsx";
+import UicLogo from "../components/UicLogo.jsx";
 import { getAuthenticatedUser, logout } from "../services/auth.js";
 
 const roleLabels = {
@@ -57,7 +58,7 @@ export default function Home() {
     <div className="workspace-shell">
       <header className="workspace-header">
         <a className="brand" href="/">
-          <span className="brand-mark"><ArrowUpRight size={21} /></span>
+          <UicLogo />
           <span>Stage<strong>Flow</strong><i>.</i></span>
         </a>
         {user && (
@@ -73,7 +74,7 @@ export default function Home() {
           <section className="workspace-card">
             
             <p className="workspace-eyebrow">{roleLabels[user.role] || "Espace StageFlow"}</p>
-            <h1>Bonjour, {user.name} !</h1>
+            <h1> {user.name} </h1>
             <p>Vous êtes connecté à StageFlow avec le profil {roleLabels[user.role]?.toLowerCase() || user.role}.</p>
             {user.role === "etudiant" && <p>{user.program} · Code étudiant : {user.student_id}</p>}
             {user.role === "entreprise" && <p>{user.company_name} · {user.position}</p>}

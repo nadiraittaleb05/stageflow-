@@ -4,7 +4,6 @@ import {
   EyeOff,
   FileCheck2,
   GraduationCap,
-  ArrowUpRight,
   LogOut,
   FileText,
   Search,
@@ -12,17 +11,17 @@ import {
   UsersRound,
   X,
 } from "../components/icons.jsx";
+import UicLogo from "../components/UicLogo.jsx";
+import FormField from "../components/FormField.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/auth.js";
 import {
-  confirmConvention,
   deleteUser,
   getAdminOffers,
   getAdminStudents,
   getAdminUsers,
-  getConventions,
   getConventionDocument,
-  retryConventionEmail,
   toggleOfferVisibility,
   updateUser,
   updateUserStatus,
@@ -35,14 +34,6 @@ const dashboards = [
   { id: "utilisateurs", label: "Utilisateurs", icon: UsersRound },
   { id: "conventions", label: "Conventions", icon: Shield },
 ];
-
-const statusLabels = {
-  EN_ATTENTE: "En attente",
-  ACCEPTEE: "Acceptée",
-  EN_COURS: "En cours",
-  TERMINE: "Terminé",
-  REFUSEE: "Refusée",
-};
 
 function personName(student) {
   return `${student.prenom || ""} ${student.nom || ""}`.trim()
@@ -66,7 +57,6 @@ export default function Admin() {
   const [students, setStudents] = useState([]);
   const [offers, setOffers] = useState([]);
   const [users, setUsers] = useState([]);
-  const [conventions, setConventions] = useState([]);
   const [conventionDocument, setConventionDocument] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -78,20 +68,19 @@ export default function Admin() {
   const [selectedOffer, setSelectedOffer] = useState(null);
   const [selectedUser, setSelectedUser] = useState(null);
   const [editingUser, setEditingUser] = useState(null);
+  const [accountErrors, setAccountErrors] = useState({});
 
   const loadData = useCallback(async () => {
     try {
-      const [studentData, offerData, userData, conventionData, documentData] = await Promise.all([
+      const [studentData, offerData, userData, documentData] = await Promise.all([
         getAdminStudents(),
         getAdminOffers(),
         getAdminUsers(),
-        getConventions(),
         getConventionDocument(),
       ]);
       setStudents(studentData);
       setOffers(offerData);
       setUsers(userData);
-      setConventions(conventionData);
       setConventionDocument(documentData);
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
@@ -106,13 +95,12 @@ export default function Admin() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAdminStudents(), getAdminOffers(), getAdminUsers(), getConventions(), getConventionDocument()])
-      .then(([studentData, offerData, userData, conventionData, documentData]) => {
+    Promise.all([getAdminStudents(), getAdminOffers(), getAdminUsers(), getConventionDocument()])
+      .then(([studentData, offerData, userData, documentData]) => {
         if (!active) return;
         setStudents(studentData);
         setOffers(offerData);
         setUsers(userData);
-        setConventions(conventionData);
         setConventionDocument(documentData);
       })
       .catch((error) => {
@@ -141,7 +129,7 @@ export default function Admin() {
     }
   }
 
-  async function runAction(action, successMessage) {
+  async function runAction(action, successMessage, onError = (error) => setMessage(error.message)) {
     setMessage("");
     setSuccess("");
     setBusy(true);
@@ -150,7 +138,7 @@ export default function Admin() {
       setSuccess(typeof successMessage === "function" ? successMessage(result) : successMessage);
       await loadData();
     } catch (error) {
-      setMessage(error.message);
+      onError(error);
     } finally {
       setBusy(false);
     }
@@ -202,18 +190,10 @@ export default function Admin() {
     );
   }, [users, search]);
 
-  const filteredConventions = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("fr");
-    return conventions.filter((application) =>
-      `${personName(application.etudiant || {})} ${application.etudiant?.user?.email || ""} ${application.offre?.titre || ""} ${application.offre?.entreprise?.nom || ""}`
-        .toLocaleLowerCase("fr")
-        .includes(query)
-    );
-  }, [conventions, search]);
-
   async function saveUser(event) {
     event.preventDefault();
     if (!editingUser) return;
+    setAccountErrors({});
     const formData = new FormData(event.currentTarget);
     const data = { email: formData.get("email") };
     const password = formData.get("password");
@@ -227,7 +207,11 @@ export default function Admin() {
         await updateUser(editingUser.id, data);
         setEditingUser(null);
       },
-      "Identifiants mis à jour."
+      "Identifiants mis à jour.",
+      (error) => {
+        if (error.fields) setAccountErrors(error.fields);
+        else setMessage(error.message);
+      }
     );
   }
 
@@ -250,12 +234,10 @@ export default function Admin() {
   const activeDashboard = dashboards.find((dashboard) => dashboard.id === tab);
 
   return (
-    <div className="min-h-screen bg-[#f7fbff] text-[#173a52] lg:flex">
+    <div className="admin-shell min-h-screen bg-[#f7fbff] text-[#173a52] lg:flex">
       <aside className="hidden w-64 shrink-0 border-r border-[#dce7ed] bg-[#123b55] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <a href="/home" className="flex h-[76px] items-center gap-3 border-b border-white/15 px-6">
-          <span className="grid size-10 place-items-center rounded-xl bg-[#087fb5] text-white shadow-sm">
-            <ArrowUpRight size={20} />
-          </span>
+          <UicLogo />
           <span className="text-xl font-extrabold tracking-[-0.06em] text-white">
             Stage<span className="text-[#168bc9]">Flow</span>
           </span>
@@ -290,9 +272,12 @@ export default function Admin() {
 
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-[#dce7ed] bg-[#f7fbff]/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-          <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#536b7d]">Administration</p>
-            <p className="mt-1 text-sm font-extrabold text-[#173a52]">{activeDashboard?.label}</p>
+          <div className="flex items-center gap-3">
+            <UicLogo className="lg:hidden" />
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-[#536b7d]">Administration</p>
+              <p className="mt-1 text-sm font-extrabold text-[#173a52]">{activeDashboard?.label}</p>
+            </div>
           </div>
           <button
             type="button"
@@ -330,25 +315,25 @@ export default function Admin() {
             <p className="mt-2 text-sm text-[#536b7d]">Consultez et gérez les données de la plateforme.</p>
           </div>
 
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-          {(tab !== "conventions" || conventions.length > 0) && (
+        {tab !== "conventions" && (
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <label className="group flex h-12 w-full max-w-[420px] items-center gap-2.5 rounded-lg border border-[#dce7ed] bg-white px-3 shadow-sm transition focus-within:border-[#087fb5] focus-within:ring-4 focus-within:ring-[#087fb5]/10">
               <Search size={16} className="text-[#087fb5] transition-colors" />
               <input className="min-w-0 flex-1 bg-transparent text-[13px] text-[#173a52] outline-none placeholder:text-[#8498a8]" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Rechercher…" aria-label="Rechercher" />
             </label>
-          )}
-          {tab === "etudiants" && (
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#173a52]">
-              <span>Filtrer les étudiants</span>
-              <select className="h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#dce7ed] bg-[#f7fbff] px-3 text-[13px] font-medium text-[#173a52] shadow-sm outline-none transition hover:border-[#168bc9] focus:border-[#087fb5] focus:ring-4 focus:ring-[#087fb5]/10" value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)}>
-                <option value="tous">Tous</option>
-                <option value="sans_stage">Sans stage</option>
-                <option value="en_cours">Stage en cours</option>
-                <option value="termine">Stage terminé</option>
-              </select>
-            </label>
-          )}
-        </div>
+            {tab === "etudiants" && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#173a52]">
+                <span>Filtrer les étudiants</span>
+                <select className="h-10 min-w-[150px] cursor-pointer rounded-xl border border-[#dce7ed] bg-[#f7fbff] px-3 text-[13px] font-medium text-[#173a52] shadow-sm outline-none transition hover:border-[#168bc9] focus:border-[#087fb5] focus:ring-4 focus:ring-[#087fb5]/10" value={studentFilter} onChange={(event) => setStudentFilter(event.target.value)}>
+                  <option value="tous">Tous</option>
+                  <option value="sans_stage">Sans stage</option>
+                  <option value="en_cours">Stage en cours</option>
+                  <option value="termine">Stage terminé</option>
+                </select>
+              </label>
+            )}
+          </div>
+        )}
 
         {message && <p className="mb-4 rounded-lg border-l-4 border-[#087fb5] bg-[#168bc9]/10 px-4 py-3 text-sm font-semibold text-[#123b55]" role="alert">{message}</p>}
         {success && <p className="mb-4 rounded-lg border-l-4 border-[#168bc9] bg-[#168bc9]/10 px-4 py-3 text-sm font-semibold text-[#123b55]" role="status">{success}</p>}
@@ -397,9 +382,9 @@ export default function Admin() {
                   >
                     <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-semibold text-[#173a52]"><strong className="block text-sm font-extrabold text-[#173a52]">{offer.titre}</strong><small className="mt-1 block text-xs font-semibold text-[#173a52]">{offer.lieu || "Lieu non précisé"} · {offer.places} place(s)</small></td>
                     <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-semibold text-[#173a52]">{offer.entreprise?.nom || "—"}<small className="mt-1 block text-xs font-semibold text-[#173a52]">{offer.entreprise?.user?.email}</small></td>
-                    <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-bold text-[#173a52]"><span className="inline-flex rounded-full bg-[#168bc9]/10 px-2.5 py-1 text-[11px] font-bold text-[#123b55]">{offer.statut}</span></td>
+                    <td className="border-t border-[#e2edf4] px-4 py-3.5"><StatusBadge type="offre" value={offer.statut} /></td>
                     <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-bold text-[#173a52]">{offer.candidatures_count || 0}</td>
-                    <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-bold text-[#173a52]"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${offer.visible ? "bg-[#168bc9]/10 text-[#087fb5]" : "bg-white text-[#123b55]"}`}>{offer.visible ? "Visible" : "Masquée"}</span></td>
+                    <td className="border-t border-[#e2edf4] px-4 py-3.5"><StatusBadge type="visibilite" value={offer.visible ? "visible" : "masquee"} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -425,7 +410,7 @@ export default function Admin() {
                   >
                     <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-semibold text-[#173a52]"><strong className="block text-sm font-extrabold text-[#173a52]">{user.name}</strong><small className="mt-1 block text-xs font-semibold text-[#173a52]">{user.email}</small></td>
                     <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-bold text-[#173a52]">{user.role}</td>
-                    <td className="border-t border-[#e2edf4] px-4 py-3.5 align-middle text-[13px] font-bold text-[#173a52]"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${user.deleted_at ? "bg-[#168bc9]/10 text-[#087fb5]" : user.statut === "actif" ? "bg-[#168bc9]/10 text-[#087fb5]" : "bg-white text-[#123b55]"}`}>{user.deleted_at ? "Supprimé" : user.statut}</span></td>
+                    <td className="border-t border-[#e2edf4] px-4 py-3.5"><StatusBadge type="compte" value={user.statut} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -435,55 +420,23 @@ export default function Admin() {
         )}
 
         {tab === "conventions" && (
-          <>
-            <article className="flex flex-col items-start justify-between gap-5 rounded-xl border border-[#dce7ed] bg-white p-5 shadow-[0_5px_18px_rgba(18,56,82,0.08)] sm:p-[23px] md:flex-row md:items-center">
-              <div className="min-w-0">
-                <h2 className="mb-1 mt-2.5 text-[19px] font-bold text-[#173a52]">Convention officielle de l’établissement</h2>
-                <p className="mb-1.5 text-sm text-[#173a52]/80">Un seul document est partagé avec toutes les entreprises. Remplacez-le si le document ou le cachet change.</p>
-                <small className="mt-1 block text-xs text-[#536b7d]">
-                  {conventionDocument?.available
-                    ? `Document disponible${conventionDocument.updated_at ? ` · mis à jour le ${dateLabel(conventionDocument.updated_at)}` : ""}`
-                    : "Aucun document officiel déposé"}
-                </small>
-              </div>
-              <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end">
-                <label className="relative inline-flex min-h-9 items-center justify-center gap-2 overflow-hidden rounded-lg border border-[#dce7ed] bg-[#f7fbff] px-3 py-2 text-[13px] font-semibold text-[#123b55] transition-colors hover:bg-[#168bc9] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#087fb5] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55">
-                  {conventionDocument?.available ? "Remplacer le PDF" : "Déposer le PDF"}
-                  <input className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={submitConventionFile} />
-                </label>
-              </div>
-            </article>
-            <div className="mt-3.5 grid gap-3.5">
-              {filteredConventions.map((application) => (
-                <article className="flex flex-col items-start justify-between gap-5 rounded-xl border border-[#dce7ed] bg-white p-5 shadow-[0_5px_18px_rgba(18,56,82,0.08)] sm:p-[23px] md:flex-row md:items-center" key={application.id}>
-                  <div className="min-w-0">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${application.statut === "EN_COURS" ? "bg-[#168bc9]/10 text-[#087fb5]" : "bg-[#f7fbff] text-[#123b55]"}`}>{statusLabels[application.statut] || application.statut}</span>
-                    <h2 className="mb-1 mt-2.5 text-[19px] font-bold text-[#173a52]">{personName(application.etudiant || {})}</h2>
-                    <p className="mb-1.5 text-sm text-[#173a52]/80">{application.offre?.titre} · {application.offre?.entreprise?.nom}</p>
-                    <small className="mt-1 block text-xs text-[#536b7d]">{application.etudiant?.user?.email}</small>
-                    {application.statut === "EN_COURS" && (
-                      <small className={`mt-1 block text-xs ${application.convention_email_statut === "ECHEC" ? "font-bold text-[#123b55]" : "text-[#536b7d]"}`}>
-                        Envoi e-mail : {application.convention_email_statut || "non renseigné"}
-                      </small>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end">
-                    {application.statut === "ACCEPTEE" ? (
-                      <button type="button" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#087fb5] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#0f739f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087fb5] disabled:cursor-not-allowed disabled:opacity-55" disabled={busy || !conventionDocument?.available} onClick={() => runAction(
-                        () => confirmConvention(application.id),
-                        (result) => result.message
-                      )}>Confirmer</button>
-                    ) : application.convention_email_statut === "ECHEC" ? (
-                      <button type="button" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#087fb5] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#0f739f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087fb5] disabled:cursor-not-allowed disabled:opacity-55" disabled={busy} onClick={() => runAction(() => retryConventionEmail(application.id), "E-mail remis en file d’attente.")}>Relancer l’e-mail</button>
-                    ) : (
-                      <span className="text-[13px] text-[#536b7d]">Stage confirmé</span>
-                    )}
-                  </div>
-                </article>
-              ))}
-              {filteredConventions.length === 0 && <p className="p-8 text-center text-sm text-[#173a52]">Aucune convention à traiter.</p>}
+          <article className="flex flex-col items-start justify-between gap-5 rounded-xl border border-[#dce7ed] bg-white p-5 shadow-[0_5px_18px_rgba(18,56,82,0.08)] sm:p-[23px] md:flex-row md:items-center">
+            <div className="min-w-0">
+              <h2 className="mb-1 mt-2.5 text-[19px] font-bold text-[#173a52]">Convention officielle de l’établissement</h2>
+              <p className="mb-1.5 text-sm text-[#173a52]/80">Un seul document est partagé avec toutes les entreprises. Remplacez-le si le document ou le cachet change.</p>
+              <small className="mt-1 block text-xs text-[#536b7d]">
+                {conventionDocument?.available
+                  ? `Document disponible${conventionDocument.updated_at ? ` · mis à jour le ${dateLabel(conventionDocument.updated_at)}` : ""}`
+                  : "Aucun document officiel déposé"}
+              </small>
             </div>
-          </>
+            <div className="flex flex-wrap items-center justify-start gap-2 md:justify-end">
+              <label className="relative inline-flex min-h-9 items-center justify-center gap-2 overflow-hidden rounded-lg border border-[#dce7ed] bg-[#f7fbff] px-3 py-2 text-[13px] font-semibold text-[#123b55] transition-colors hover:bg-[#168bc9] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#087fb5] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55">
+                {conventionDocument?.available ? "Remplacer le PDF" : "Déposer le PDF"}
+                <input className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" type="file" accept="application/pdf,.pdf" disabled={busy} onChange={submitConventionFile} />
+              </label>
+            </div>
+          </article>
         )}
         </main>
       </div>
@@ -541,8 +494,8 @@ export default function Admin() {
             <div className="grid grid-cols-1 gap-3 [&>p]:rounded-xl [&>p]:border [&>p]:border-[#e2edf4] [&>p]:bg-[#f7fbff] [&>p]:p-3 sm:grid-cols-2">
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Entreprise</strong>{selectedOffer.entreprise?.nom || "—"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Contact</strong>{selectedOffer.entreprise?.user?.email || "—"}</p>
-              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Statut</strong>{statusLabels[selectedOffer.statut] || selectedOffer.statut || "—"}</p>
-              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Visibilité</strong>{selectedOffer.visible ? "Visible" : "Masquée"}</p>
+              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Statut</strong><StatusBadge type="offre" value={selectedOffer.statut} /></p>
+              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Visibilité</strong><StatusBadge type="visibilite" value={selectedOffer.visible ? "visible" : "masquee"} /></p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Lieu</strong>{selectedOffer.lieu || "Non précisé"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Places</strong>{selectedOffer.places ?? "—"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Durée</strong>{selectedOffer.duree || "Non précisée"}</p>
@@ -575,7 +528,7 @@ export default function Admin() {
             <div className="grid grid-cols-1 gap-3 [&>p]:rounded-xl [&>p]:border [&>p]:border-[#e2edf4] [&>p]:bg-[#f7fbff] [&>p]:p-3 sm:grid-cols-2">
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">E-mail</strong>{selectedUser.email || "—"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Rôle</strong>{selectedUser.role || "—"}</p>
-              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Statut</strong>{selectedUser.deleted_at ? "Supprimé" : selectedUser.statut || "—"}</p>
+              <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Statut</strong><StatusBadge type="compte" value={selectedUser.deleted_at ? "supprime" : selectedUser.statut} /></p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Code étudiant</strong>{selectedUser.student_id || "—"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Entreprise</strong>{selectedUser.company_name || "—"}</p>
               <p className="grid gap-1 break-words text-sm text-[#173a52]"><strong className="text-[11px] font-bold text-[#536b7d]">Fonction</strong>{selectedUser.position || "—"}</p>
@@ -585,6 +538,8 @@ export default function Admin() {
               {!selectedUser.deleted_at && (
                 <>
                   <button type="button" className="inline-flex min-h-8 items-center justify-center gap-2 rounded-lg border border-[#dce7ed] bg-[#f7fbff] px-2.5 py-1.5 text-xs font-semibold text-[#123b55] transition-colors hover:border-[#168bc9] hover:bg-[#168bc9] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087fb5]" onClick={() => {
+                    setAccountErrors({});
+                    setMessage("");
                     setEditingUser(selectedUser);
                     setSelectedUser(null);
                   }}>Identifiants</button>
@@ -600,7 +555,10 @@ export default function Admin() {
                     if (!window.confirm(`Supprimer le compte ${selectedUser.email} ?`)) return;
                     const user = selectedUser;
                     setSelectedUser(null);
-                    runAction(() => deleteUser(user.id), "Compte supprimé (soft delete).");
+                    runAction(async () => {
+                      await deleteUser(user.id);
+                      setUsers((current) => current.filter(({ id }) => id !== user.id));
+                    }, "Compte supprimé.");
                   }}>Supprimer</button>
                 </>
               )}
@@ -614,14 +572,14 @@ export default function Admin() {
         <div className="fixed inset-0 z-20 grid place-items-center bg-[rgba(15,36,66,0.55)] p-4 backdrop-blur-sm sm:p-6" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setEditingUser(null);
         }}>
-          <section className="relative max-h-[90vh] w-full max-w-[700px] overflow-auto rounded-3xl border border-[#e2edf4] bg-white p-5 shadow-[0_28px_90px_rgba(15,36,66,0.24)] sm:p-8" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
+          <section className="uic-form-card relative max-h-[90vh] w-full max-w-[700px] overflow-auto rounded-3xl border border-[#e2edf4] bg-white p-5 shadow-[0_28px_90px_rgba(15,36,66,0.24)] sm:p-8" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
             <button type="button" className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-[#f7fbff] text-[#173a52] transition-colors hover:bg-[#168bc9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087fb5]" aria-label="Fermer" onClick={() => setEditingUser(null)}><X size={20} /></button>
-            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#087fb5]">GESTION DU COMPTE</p>
-            <h2 className="mb-5 text-2xl font-bold text-[#173a52]" id="edit-user-title">Modifier les identifiants</h2>
-            <form className="grid gap-4" onSubmit={saveUser}>
-              <label className="grid gap-2 text-[13px] font-semibold text-[#173a52]">Adresse e-mail<input className="w-full rounded-lg border border-[#dce7ed] bg-white px-3 py-2.5 text-sm font-normal text-[#173a52] outline-none focus-visible:border-[#087fb5] focus-visible:ring-2 focus-visible:ring-[#087fb5]/10" name="email" type="email" defaultValue={editingUser.email} required /></label>
-              <label className="grid gap-2 text-[13px] font-semibold text-[#173a52]">Nouveau mot de passe<input className="w-full rounded-lg border border-[#dce7ed] bg-white px-3 py-2.5 text-sm font-normal text-[#173a52] outline-none focus-visible:border-[#087fb5] focus-visible:ring-2 focus-visible:ring-[#087fb5]/10" name="password" type="password" autoComplete="new-password" minLength="8" /></label>
-              <label className="grid gap-2 text-[13px] font-semibold text-[#173a52]">Confirmer le mot de passe<input className="w-full rounded-lg border border-[#dce7ed] bg-white px-3 py-2.5 text-sm font-normal text-[#173a52] outline-none focus-visible:border-[#087fb5] focus-visible:ring-2 focus-visible:ring-[#087fb5]/10" name="password_confirmation" type="password" autoComplete="new-password" /></label>
+            <div className="uic-form-heading"><UicLogo /><h2 id="edit-user-title">Modifier les identifiants</h2></div>
+            <form className="uic-form grid gap-4" onSubmit={saveUser}>
+              <FormField label="Adresse e-mail" error={accountErrors.email?.[0]}><input name="email" type="email" defaultValue={editingUser.email} required /></FormField>
+              <FormField label="Nouveau mot de passe" error={accountErrors.password?.[0]}><input name="password" type="password" autoComplete="new-password" minLength={8} /></FormField>
+              <FormField label="Confirmer le mot de passe" error={accountErrors.password_confirmation?.[0]}><input name="password_confirmation" type="password" autoComplete="new-password" /></FormField>
+              {message && <p className="uic-field-error" role="alert">{message}</p>}
               <button type="submit" className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#087fb5] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#0f739f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087fb5] disabled:cursor-not-allowed disabled:opacity-55" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
             </form>
           </section>

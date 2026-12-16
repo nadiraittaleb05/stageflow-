@@ -1,16 +1,20 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, LockKeyhole, Mail, Sparkles } from "../components/icons.jsx";
+import UicLogo from "../components/UicLogo.jsx";
+import FormField from "../components/FormField.jsx";
 import { login } from "../services/auth.js";
 
 const Login = () => {
   const navigate = useNavigate();
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
+    setFieldErrors({});
     setSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
@@ -22,7 +26,8 @@ const Login = () => {
       });
       navigate(user.role === "entreprise" ? "/entreprise" : user.role === "admin" ? "/admin" : "/etudiant");
     } catch (error) {
-      setMessage(error.message);
+      if (error.fields) setFieldErrors(error.fields);
+      else setMessage(error.message);
     } finally {
       setSubmitting(false);
     }
@@ -32,7 +37,7 @@ const Login = () => {
     <div className="auth-shell">
       <div className="auth-panel auth-panel--visual">
         <div className="auth-badge">
-          
+          <UicLogo />
           StageFlow
         </div>
 
@@ -66,12 +71,10 @@ const Login = () => {
         <div className="auth-card">
           
 
-          <h2>Connexion</h2>
+          <div className="uic-form-heading"><UicLogo /><h2>Connexion</h2></div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            <label htmlFor="email">Adresse email</label>
-            <div className="input-wrap auth-input-wrap">
-              <Mail size={18} />
+            <FormField label="Adresse e-mail" icon={Mail} error={fieldErrors.email?.[0]}>
               <input
                 id="email"
                 name="email"
@@ -80,15 +83,8 @@ const Login = () => {
                 autoComplete="email"
                 required
               />
-            </div>
-
-            <div className="auth-row">
-              <label htmlFor="password">Mot de passe</label>
-              <a href="#">Mot de passe oublié ?</a>
-            </div>
-
-            <div className="input-wrap auth-input-wrap">
-              <LockKeyhole size={18} />
+            </FormField>
+            <FormField label="Mot de passe" icon={LockKeyhole} error={fieldErrors.password?.[0]} labelAction={<a href="#">Mot de passe oublié ?</a>}>
               <input
                 id="password"
                 name="password"
@@ -97,7 +93,7 @@ const Login = () => {
                 autoComplete="current-password"
                 required
               />
-            </div>
+            </FormField>
 
             <label className="remember-line">
               <input type="checkbox" name="remember" />

@@ -1,19 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  ArrowUpRight,
+  ArrowRight,
   BriefcaseBusiness,
   Building2,
-  CheckCircle2,
   Cpu,
   DraftingCompass,
-  FilePlus2,
   GraduationCap,
   HeartPulse,
   Hotel,
   Menu,
-  Search,
   X,
 } from "../components/icons.jsx";
+import UicLogo from "../components/UicLogo.jsx";
 
 const programs = [
   {
@@ -72,100 +70,105 @@ const programs = [
   },
 ];
 
-const steps = [
+const studentSignup = "/register?role=etudiant";
+const companySignup = "/register?role=entreprise";
+
+const navigation = [
+  ["#formations", "Domaines de formation"],
+  ["#partenaires", "Partenaires de l’UIC"],
+  ["#fonctionnement", "Comment ça marche"],
+];
+
+const journeys = [
   {
-    icon: Search,
-    title: "Explorez",
-    description: "Repérez les opportunités en lien avec votre domaine et vos envies.",
+    title: "Pour les étudiants",
+    icon: GraduationCap,
+    steps: [
+      ["Trouvez une offre", "Consultez les offres de stage dans votre espace étudiant."],
+      ["Envoyez votre candidature", "Déposez votre candidature et consultez son statut."],
+      ["Suivez votre stage", "Retrouvez vos échéances et soumettez vos travaux dans le planning partagé."],
+    ],
   },
   {
-    icon: FilePlus2,
-    title: "Candidatez",
-    description: "Présentez votre profil et transmettez votre candidature en ligne.",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Suivez votre parcours",
-    description: "Retrouvez au même endroit vos candidatures et les étapes de votre stage.",
+    title: "Pour les entreprises",
+    icon: Building2,
+    steps: [
+      ["Publiez une offre", "Présentez la mission, les compétences recherchées et les dates du stage."],
+      ["Sélectionnez vos stagiaires", "Consultez les candidatures reçues et répondez aux candidats."],
+      ["Accompagnez vos stagiaires", "Attribuez des tâches, demandez des corrections et validez les travaux remis."],
+    ],
   },
 ];
 
 export default function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef(null);
   const closeMenu = () => setMenuOpen(false);
+
+  function handleMenuKey(event) {
+    if (event.key === "Escape" && menuOpen) {
+      closeMenu();
+      menuButton.current?.focus();
+    }
+  }
 
   return (
     <div className="min-h-screen bg-[#f3f7fa] font-sans text-[#17344a]">
-      <header className="sticky top-0 z-30 border-b border-[#e6edf2] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-8">
-          <a href="#accueil" aria-label="StageFlow, accueil" className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#087fb5] text-white shadow-sm">
-              <ArrowUpRight size={21} />
-            </span>
+      <header className="sticky top-0 z-30 border-b border-[#e6edf2] bg-white/95 backdrop-blur" onKeyDown={handleMenuKey}>
+        <div className="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center justify-between px-5 sm:px-8">
+          <a href="#accueil" aria-label="StageFlow, accueil" className="flex items-center gap-3" onClick={closeMenu}>
+            <UicLogo />
             <span className="text-xl font-extrabold tracking-[-0.06em] text-[#12334c]">
               Stage<span className="text-[#0789c4]">Flow</span>
             </span>
           </a>
 
           <button
+            ref={menuButton}
             type="button"
-            className="grid size-10 place-items-center rounded-lg text-[#16394f] transition hover:bg-[#eff7fb] xl:hidden"
+            className="grid size-11 place-items-center rounded-lg text-[#16394f] transition hover:bg-[#eff7fb] lg:hidden"
             aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={menuOpen}
+            aria-controls="landing-navigation"
             onClick={() => setMenuOpen((open) => !open)}
           >
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
 
           <nav
-            className={`${menuOpen ? "flex" : "hidden"} absolute left-0 right-0 top-[75px] flex-col gap-1 border-b border-[#dce8ee] bg-[#f7fafc] p-4 shadow-lg xl:static xl:flex xl:flex-row xl:items-center xl:gap-8 xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none`}
+            id="landing-navigation"
             aria-label="Navigation principale"
+            className={`${menuOpen ? "flex" : "hidden"} absolute inset-x-0 top-full max-h-[calc(100dvh-72px)] flex-col gap-2 overflow-y-auto border-y border-[#e6edf2] bg-white px-5 py-3 shadow-md sm:px-8 lg:static lg:flex lg:max-h-none lg:flex-1 lg:flex-row lg:items-center lg:justify-end lg:gap-6 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}
           >
-            <a className="rounded-lg px-3 py-2 text-sm font-bold text-[#123b55] transition hover:bg-[#f1f8fb] hover:text-[#087fb5] xl:p-0 xl:hover:bg-transparent" href="#formations" onClick={closeMenu}>Pôles de formation</a>
-            <a className="rounded-lg px-3 py-2 text-sm font-bold text-[#123b55] transition hover:bg-[#f1f8fb] hover:text-[#087fb5] xl:p-0 xl:hover:bg-transparent" href="#partenaires" onClick={closeMenu}>Partenaires</a>
-            <a className="rounded-lg px-3 py-2 text-sm font-bold text-[#123b55] transition hover:bg-[#f1f8fb] hover:text-[#087fb5] xl:p-0 xl:hover:bg-transparent" href="#etapes" onClick={closeMenu}>Comment ça marche</a>
-            <a className="rounded-lg px-3 py-2 text-sm font-bold text-[#123b55] transition hover:bg-[#f1f8fb] hover:text-[#087fb5] xl:hidden" href="mailto:stages@uic.ac.ma" onClick={closeMenu}>Contact</a>
-            <a className="mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#087fb5] px-4 text-sm font-bold text-white transition hover:bg-[#066d9c] xl:mt-0 xl:hidden" href="/register" onClick={closeMenu}>
-              Créer mon compte
-            </a>
+            {navigation.map(([href, label]) => (
+              <a key={href} href={href} onClick={closeMenu} className="rounded-lg px-3 py-2 text-sm font-semibold text-[#35576d] transition hover:bg-[#eff7fb] hover:text-[#075e88] lg:px-0 lg:hover:bg-transparent">
+                {label}
+              </a>
+            ))}
+            <a href="/login" className="rounded-lg px-3 py-2 text-sm font-bold text-[#075e88] hover:bg-[#eff7fb] lg:px-0 lg:hover:bg-transparent">Se connecter</a>
+            <a href="/register" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#0873a6] px-4 text-sm font-bold text-white transition hover:bg-[#065e88]">Créer mon compte</a>
           </nav>
-
-          <div className="hidden items-center gap-5 xl:flex">
-            <a href="mailto:stages@uic.ac.ma" className="text-sm font-bold text-[#123b55] transition hover:text-[#087fb5]">Contact</a>
-            <a href="/login" className="text-sm font-bold text-[#123b55] transition hover:text-[#087fb5]">Se connecter</a>
-            <a href="/register" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#087fb5] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#066d9c]">
-              Créer mon compte
-            </a>
-          </div>
         </div>
       </header>
 
       <main>
-        <section id="accueil" className="relative isolate overflow-hidden bg-[#e8f2f7]">
+        <section id="accueil" className="relative isolate scroll-mt-24 overflow-hidden bg-[#e8f2f7]">
           <div className="absolute -right-36 -top-32 -z-10 size-[520px] rounded-full bg-[#cfe5ef] blur-3xl" />
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16 lg:py-24">
             <div className="max-w-2xl">
-              <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#cfe6f1] bg-white/80 px-3.5 py-2 text-xs font-bold uppercase tracking-[0.12em] text-[#0878aa]">
-                <Building2 size={15} />
-                Le réseau de stages de l'UIC
-              </p>
               <h1 className="max-w-[680px] text-[clamp(2.8rem,6.2vw,5.25rem)] font-extrabold leading-[1.02] tracking-[-0.075em] text-[#102f46]">
                 Votre prochain stage commence ici.
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-[#526c7e] sm:text-lg sm:leading-8">
-                Découvrez des opportunités auprès des entreprises partenaires de l'Université Internationale de Casablanca. Candidatez et suivez votre parcours depuis un seul espace.
+                Découvrez les domaines de formation de l’UIC et les entreprises de son réseau. Retrouvez les offres de stage disponibles dans votre espace étudiant.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <a href="/register" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg bg-[#087fb5] px-5 text-sm font-bold text-white shadow-[0_12px_24px_rgba(8,127,181,0.2)] transition hover:-translate-y-0.5 hover:bg-[#066d9c]">
-                  Trouver mon stage
+                <a href={studentSignup} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#0873a6] px-5 text-sm font-bold text-white shadow-[0_12px_24px_rgba(8,127,181,0.2)] transition hover:bg-[#065e88]">
+                  <GraduationCap size={18} /> Je cherche un stage
                 </a>
-                <a href="#formations" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#c8dce6] bg-white px-5 text-sm font-bold text-[#244b63] transition hover:border-[#087fb5] hover:text-[#087fb5]">
-                  Découvrir les pôles
+                <a href={companySignup} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-[#a8c7d8] bg-white px-5 text-sm font-bold text-[#123b55] transition hover:bg-[#f1f8fc]">
+                  <Building2 size={17} /> Je propose un stage
                 </a>
-              </div>
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold text-[#476579]">
-                <span className="inline-flex items-center gap-2"><CheckCircle2 size={17} className="text-[#0d9b7a]" /> 10 pôles de formation</span>
-                <span className="inline-flex items-center gap-2"><CheckCircle2 size={17} className="text-[#0d9b7a]" /> Des partenaires multisectoriels</span>
               </div>
             </div>
 
@@ -187,11 +190,7 @@ export default function Layout() {
         <section id="formations" className="scroll-mt-24 bg-white py-16 sm:py-20 lg:py-24">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
             <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#087fb5]">Un réseau, plusieurs expertises</p>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.055em] text-[#12344c] sm:text-4xl">Les pôles de formation de l'UIC</h2>
-              <p className="mt-4 text-sm leading-6 text-[#61798a] sm:text-base">
-                De la santé à l'ingénierie, les 10 pôles de l'université ouvrent des voies vers des expériences professionnelles variées.
-              </p>
+              <h2 className="text-3xl font-extrabold tracking-[-0.055em] text-[#12344c] sm:text-4xl">Les domaines de formation de l’UIC</h2>
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -210,12 +209,14 @@ export default function Layout() {
                   <div className="p-5 sm:p-6">
                     <h3 className="text-lg font-extrabold tracking-tight text-[#183a52]">{title}</h3>
                     <p className="mt-2 min-h-12 text-sm leading-6 text-[#536b7d]">{description}</p>
-                    <a href="/register" className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[#087fb5] transition hover:text-[#065f89]">
-                      Explorer les opportunités
-                    </a>
                   </div>
                 </article>
               ))}
+            </div>
+            <div className="mt-7 flex justify-center">
+              <a href={studentSignup} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#a8c7d8] px-4 text-sm font-bold text-[#075e88] transition hover:bg-[#eff7fb]">
+                Créer un compte pour voir les offres <ArrowRight size={16} />
+              </a>
             </div>
           </div>
         </section>
@@ -223,21 +224,22 @@ export default function Layout() {
         <section id="partenaires" className="scroll-mt-24 border-y border-[#dce7ed] bg-[#eaf2f6] py-16 sm:py-20">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#087fb5]">Du campus au monde professionnel</p>
-              <h2 className="mt-3 max-w-xl text-3xl font-extrabold leading-tight tracking-[-0.055em] text-[#12344c] sm:text-4xl">
-                Des rencontres qui donnent de l'élan à votre parcours.
+              <h2 className="max-w-xl text-3xl font-extrabold leading-tight tracking-[-0.055em] text-[#12344c] sm:text-4xl">
+                Les entreprises partenaires de l’UIC
               </h2>
               <p className="mt-5 max-w-lg text-sm leading-7 text-[#61798a] sm:text-base">
-                Le réseau StageFlow rapproche les étudiants et les entreprises partenaires de l'UIC dans des domaines aussi variés que la santé, la technologie, l'industrie, la finance et les services.
+                Le réseau de l’UIC réunit des entreprises dans la santé, la technologie, l’industrie, la finance et les services. Dans votre espace étudiant, vous pouvez consulter les offres publiées sur StageFlow et rechercher une entreprise par son nom.
               </p>
-              <a href="/register" className="mt-7 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#123b55] px-5 text-sm font-bold text-white transition hover:bg-[#0a2d43]">
-                Rejoindre le réseau
+              <a href="/login" className="mt-7 inline-flex min-h-12 items-center gap-3 rounded-lg bg-[#123b55] px-5 text-sm font-bold text-white transition hover:bg-[#0a2d43]">
+                Se connecter pour voir les offres <ArrowRight size={16} />
               </a>
             </div>
             <div className="rounded-3xl border border-[#d5e2e9] bg-white p-4 shadow-[0_16px_45px_rgba(24,56,77,0.1)] sm:p-7">
               <img
                 src="/partenaires.jpg"
-                alt="Entreprises partenaires de StageFlow, dont Akdital, CGI, Capgemini Engineering, IKEA, Allianz et DACHSER"
+                alt="Logos d’entreprises partenaires de l’UIC, dont Akdital, CGI, Capgemini Engineering, IKEA, Allianz et DACHSER"
+                width="1284"
+                height="1189"
                 loading="lazy"
                 className="mx-auto max-h-[440px] w-full object-contain"
               />
@@ -245,42 +247,44 @@ export default function Layout() {
           </div>
         </section>
 
-        <section id="etapes" className="scroll-mt-24 bg-[#f3f7fa] py-16 sm:py-20 lg:py-24">
+
+        <section id="fonctionnement" className="scroll-mt-24 border-b border-[#dce7ed] bg-[#f3f7fa] py-14 sm:py-20">
           <div className="mx-auto max-w-7xl px-5 sm:px-8">
-            <div className="mb-10 max-w-2xl sm:mb-12">
-              <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#087fb5]">Simple et accompagné</p>
-              <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.055em] text-[#12344c] sm:text-4xl">Votre stage, étape par étape</h2>
-            </div>
-            <div className="grid gap-4 md:grid-cols-3">
-              {steps.map(({ icon: Icon, title, description }, index) => (
-                <article key={title} className="rounded-2xl border border-[#dce7ed] bg-white p-6 sm:p-7 shadow-[0_8px_24px_rgba(24,56,77,0.04)]">
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-[#eaf6fb] text-[#087fb5]"><Icon size={22} /></span>
-                    <span className="text-sm font-extrabold tracking-[0.12em] text-[#b1c6d1]">0{index + 1}</span>
-                  </div>
-                  <h3 className="mt-6 text-lg font-extrabold text-[#173a52]">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#536b7d]">{description}</p>
+            <h2 className="mb-7 text-3xl font-extrabold tracking-[-0.055em] text-[#12344c] sm:mb-9 sm:text-4xl">Comment ça marche ?</h2>
+            <div className="grid gap-5 md:grid-cols-2">
+              {journeys.map(({ title, icon: Icon, steps }) => (
+                <article key={title} className="rounded-2xl border border-[#dde8ef] bg-white p-5 shadow-[0_8px_28px_rgba(24,56,77,0.05)] sm:p-7">
+                  <h3 className="flex items-center gap-3 text-xl font-extrabold tracking-tight text-[#12344c]">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-[#e8f4fa] text-[#075e88]"><Icon size={19} /></span>
+                    {title}
+                  </h3>
+                  <ol className="mt-5 list-decimal space-y-4 pl-5 marker:font-bold marker:text-[#075e88]">
+                    {steps.map(([label, description]) => (
+                      <li key={label} className="pl-1">
+                        <h4 className="font-bold text-[#17344a]">{label}</h4>
+                        <p className="mt-1 text-sm leading-6 text-[#526c7e]">{description}</p>
+                      </li>
+                    ))}
+                  </ol>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="px-5 pb-16 sm:px-8 sm:pb-20">
+        <section className="px-5 py-14 sm:px-8 sm:py-20">
           <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl bg-[#123b55] px-6 py-10 text-white sm:px-10 sm:py-12 lg:px-14">
             <div className="absolute -right-16 -top-28 size-80 rounded-full border-[44px] border-white/5" />
             <div className="relative flex flex-col justify-between gap-7 md:flex-row md:items-center">
               <div className="max-w-2xl">
-                <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#9bdcf5]">Votre prochaine étape commence maintenant</p>
-                <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-[-0.04em] sm:text-3xl">Prêt à transformer vos ambitions en expérience ?</h2>
-                <p className="mt-3 text-sm leading-6 text-white/75">Créez votre espace et avancez vers votre prochain stage avec StageFlow.</p>
+                <h2 className="text-2xl font-extrabold leading-tight tracking-[-0.04em] sm:text-3xl">Rejoignez StageFlow</h2>
               </div>
               <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-                <a href="/register" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-extrabold text-[#123b55] transition hover:bg-[#e8f5fb]">
-                  Créer mon compte
+                <a href={studentSignup} className="inline-flex min-h-12 items-center justify-center rounded-lg bg-white px-5 text-sm font-bold text-[#123b55] transition hover:bg-[#e8f5fb]">
+                  Je cherche un stage
                 </a>
-                <a href="/login" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/35 px-5 text-sm font-bold text-white transition hover:bg-white/10">
-                  Se connecter
+                <a href={companySignup} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/50 px-5 text-sm font-bold text-white transition hover:bg-white/10">
+                  Je propose un stage
                 </a>
               </div>
             </div>
@@ -291,11 +295,11 @@ export default function Layout() {
       <footer className="border-t border-[#dce7ed] bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-7 text-xs text-[#718697] sm:px-8 md:flex-row md:items-center md:justify-between">
           <a href="#accueil" className="flex items-center gap-2 font-extrabold text-[#163850]">
-            <span className="grid size-8 place-items-center rounded-lg bg-[#087fb5] text-white"><ArrowUpRight size={17} /></span>
+            <UicLogo />
             Stage<span className="-ml-2 text-[#087fb5]">Flow</span>
           </a>
           <span>Une plateforme dédiée aux stages à l'UIC, Casablanca.</span>
-          <a href="mailto:stages@uic.ac.ma" className="font-semibold transition hover:text-[#087fb5]">stages@uic.ac.ma</a>
+          <a href="mailto:stageflow@uic.ac.ma" className="font-semibold transition hover:text-[#087fb5]">stageflow@uic.ac.ma</a>
         </div>
       </footer>
     </div>

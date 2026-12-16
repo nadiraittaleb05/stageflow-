@@ -3,14 +3,21 @@ import {
   BriefcaseBusiness,
   CheckCircle2,
   Download,
+  FileCheck2,
   FileText,
   GraduationCap,
   Search,
   UserRound,
-  X,
 } from "../components/icons.jsx";
 import { useNavigate } from "react-router-dom";
 import { logout } from "../services/auth.js";
+import DashboardSidebar from "../components/DashboardSidebar.jsx";
+import ApplicationForm from "../components/ApplicationForm.jsx";
+import ApplicationTimeline from "../components/ApplicationTimeline.jsx";
+import FormField from "../components/FormField.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
+import StageTasks from "../components/StageTasks.jsx";
+import UicLogo from "../components/UicLogo.jsx";
 import {
   applyToOffer,
   downloadStudentCv,
@@ -20,21 +27,13 @@ import {
   updateStudentProfile,
   uploadStudentCv,
 } from "../services/etudiant.js";
-import "../styles/etudiant.css";
 
 const tabs = [
   { id: "offres", label: "Offres de stage", icon: BriefcaseBusiness },
   { id: "candidatures", label: "Mes candidatures", icon: FileText },
+  { id: "taches", label: "Tâches", icon: FileCheck2 },
   { id: "profil", label: "Mon profil & expériences", icon: UserRound },
 ];
-
-const statusLabels = {
-  EN_ATTENTE: "En attente",
-  ACCEPTEE: "Acceptée",
-  EN_COURS: "Stage en cours",
-  TERMINE: "Terminé",
-  REFUSEE: "Refusée",
-};
 
 function formatDate(date) {
   return date ? new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString("fr-FR") : "À définir";
@@ -53,6 +52,7 @@ function getExperienceName(application) {
 export default function Etudiant() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("offres");
+  const [taskStageId, setTaskStageId] = useState(null);
   const [offers, setOffers] = useState([]);
   const [applications, setApplications] = useState([]);
   const [profile, setProfile] = useState(null);
@@ -62,6 +62,7 @@ export default function Etudiant() {
   const [success, setSuccess] = useState("");
   const [search, setSearch] = useState("");
   const [applicationTarget, setApplicationTarget] = useState(null);
+  const [profileErrors, setProfileErrors] = useState({});
 
   const refresh = useCallback(async () => {
     const [offerData, applicationData, profileData] = await Promise.all([
@@ -127,27 +128,13 @@ export default function Etudiant() {
     }
   }
 
-  async function submitApplication(event) {
-    event.preventDefault();
-    if (!applicationTarget) return;
-    const formData = new FormData(event.currentTarget);
-    const cv = formData.get("cv");
-    if (!(cv instanceof File) || cv.size === 0) {
-      formData.delete("cv");
-    }
-    setBusy(true);
+  async function submitApplication(formData) {
     setMessage("");
     setSuccess("");
-    try {
-      await applyToOffer(applicationTarget.id, formData);
-      setApplicationTarget(null);
-      await refresh();
-      setSuccess("Votre candidature a bien été envoyée.");
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setBusy(false);
-    }
+    await applyToOffer(applicationTarget.id, formData);
+    setApplicationTarget(null);
+    setSuccess("Votre candidature a bien été envoyée.");
+    await refresh().catch((error) => setMessage(error.message));
   }
 
   async function saveProfile(event) {
@@ -156,6 +143,7 @@ export default function Etudiant() {
     const formData = new FormData(form);
     const cv = formData.get("cv");
     setBusy(true);
+    setProfileErrors({});
     setMessage("");
     setSuccess("");
     try {
@@ -184,7 +172,8 @@ export default function Etudiant() {
       setSuccess("Votre profil a été mis à jour.");
       form.elements.namedItem("cv").value = "";
     } catch (error) {
-      setMessage(error.message);
+      if (error.fields) setProfileErrors(error.fields);
+      else setMessage(error.message);
     } finally {
       setBusy(false);
     }
@@ -211,9 +200,10 @@ export default function Etudiant() {
   const experiences = profile?.experiences || [];
 
   return (
-    <div className="student-shell min-h-screen bg-gradient-to-b from-[#f1f8fc] via-[#f8fbfd] to-[#f7fafc] text-[#153752]">
-      <header className="student-header sticky top-0 z-10 flex h-[76px] items-center justify-between border-b border-[#e4eef4] bg-white px-5 shadow-[0_4px_18px_rgba(18,56,82,0.035)] sm:px-8 lg:px-[6vw]">
+    <div className="student-shell dashboard-student min-h-screen bg-gradient-to-b from-[#f1f8fc] via-[#f8fbfd] to-[#f7fafc] text-[#153752]">
+      <header className="student-header sticky top-0 z-20 flex h-[58px] items-center justify-between border-b border-[#e4eef4] bg-white px-5 shadow-[0_4px_18px_rgba(18,56,82,0.035)] sm:px-8 lg:px-[6vw]">
         <a className="brand inline-flex items-center gap-2.5 whitespace-nowrap text-[22px] font-extrabold leading-none tracking-[-1.2px] text-[#123b55]" href="/etudiant" aria-label="StageFlow, espace étudiant">
+          <UicLogo />
           <span>Stage<strong className="text-[#168bc9]">Flow</strong></span>
         </a>
         <div className="student-header-actions">
@@ -222,6 +212,8 @@ export default function Etudiant() {
           </button>
         </div>
       </header>
+
+      <DashboardSidebar title={getStudentName(profile)} subtitle={profile?.user?.email || "Espace étudiant"} items={tabs} active={tab} onSelect={(id) => { setTab(id); setMessage(""); setSuccess(""); }} onLogout={handleLogout} />
 
       <main className="student-main mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pt-10">
         <div className="student-welcome mb-7 flex flex-col items-start justify-between gap-6 rounded-[22px] border border-[#dcecf5] bg-[radial-gradient(ellipse_at_100%_0,rgba(177,225,247,0.34),transparent_46%),linear-gradient(120deg,#fff,#f5fbff)] p-6 shadow-[0_14px_36px_rgba(18,56,82,0.055)] sm:flex-row sm:items-center sm:p-8">
@@ -262,7 +254,7 @@ export default function Etudiant() {
                 <article className="student-card rounded-[17px] border border-[#e1ebf1] bg-white p-5 shadow-[0_9px_26px_rgba(18,56,82,0.045)] transition duration-200 hover:-translate-y-0.5 hover:border-[#cfe4ef] hover:shadow-[0_15px_32px_rgba(18,56,82,0.085)]" key={offer.id}>
                   <div className="student-card-heading">
                     <span className="student-company-mark"><BriefcaseBusiness size={19} /></span>
-                    <span className="student-available">Offre ouverte</span>
+                    <StatusBadge type="offre" value={offer.statut} />
                   </div>
                   <h3>{offer.titre}</h3>
                   <p className="student-company">{offer.entreprise?.nom || "Entreprise"}</p>
@@ -300,12 +292,14 @@ export default function Etudiant() {
               {applications.map((application) => (
                 <article className="student-application" key={application.id}>
                   <div className="student-application-main">
-                    <span className={`student-status status-${application.statut.toLowerCase()}`}>
-                      {statusLabels[application.statut] || application.statut}
-                    </span>
+                    <StatusBadge type="candidature" value={application.statut} />
                     <h3>{application.offre?.titre}</h3>
                     <p>{application.offre?.entreprise?.nom} · {application.offre?.lieu || "Lieu à préciser"}</p>
-                    {application.motivation && <details><summary>Ma motivation</summary><p>{application.motivation}</p></details>}
+                    <details>
+                      <summary>Suivi de la candidature</summary>
+                      <ApplicationTimeline status={application.statut} />
+                      {application.motivation && <p><strong>Ma motivation</strong><br />{application.motivation}</p>}
+                    </details>
                     {application.statut === "EN_COURS" && (
                       <p className="student-dates">Stage : {formatDate(application.date_debut)} – {formatDate(application.date_fin)}</p>
                     )}
@@ -313,7 +307,14 @@ export default function Etudiant() {
                       <p className="student-rating"><CheckCircle2 size={16} /> Évaluation enregistrée : {application.evaluation.note}/20</p>
                     )}
                   </div>
-                  <small className="student-application-date">Candidature du {formatDate(application.created_at)}</small>
+                  <div className="grid justify-items-start gap-2">
+                    <small className="student-application-date">Candidature du {formatDate(application.created_at)}</small>
+                    {["EN_COURS", "TERMINE"].includes(application.statut) && (
+                      <button type="button" className="company-secondary" onClick={() => { setTaskStageId(application.id); setTab("taches"); setSuccess(""); }}>
+                        <FileCheck2 size={16} /> Planning des tâches
+                      </button>
+                    )}
+                  </div>
                 </article>
               ))}
               {applications.length === 0 && <p className="student-empty">Vous n’avez pas encore postulé. Parcourez les offres disponibles.</p>}
@@ -321,48 +322,43 @@ export default function Etudiant() {
           </section>
         )}
 
+        {tab === "taches" && <StageTasks applications={applications} selectedId={taskStageId} onSelect={setTaskStageId} />}
+
         {tab === "profil" && profile && (
           <section className="student-profile-layout">
             <article className="student-card student-profile-card rounded-[17px] border border-[#e1ebf1] bg-white p-5 shadow-[0_9px_26px_rgba(18,56,82,0.045)] sm:p-6">
-              <div className="mb-6 flex items-center gap-4 border-b border-[#e6eff4] pb-5">
-                <div>
-                  <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#087fb5]">Mon espace personnel</p>
-                  <h2 className="m-0 text-xl font-extrabold text-[#123b55]">{getStudentName(profile)}</h2>
-                  <p className="mt-1 text-sm text-[#6e8494]">Complétez vos informations pour présenter un profil à jour.</p>
-                </div>
-              </div>
+              <div className="uic-form-heading"><UicLogo /><div><h2>Mon profil</h2><p>{getStudentName(profile)}</p></div></div>
               <form className="student-form grid gap-4" onSubmit={saveProfile}>
                 <h3 className="mb-[-4px] mt-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#547084]">Identité</h3>
                 <div className="student-form-row">
-                  <label>Prénom<input name="prenom" defaultValue={profile.etudiant.prenom} required maxLength="255" /></label>
-                  <label>Nom<input name="nom" defaultValue={profile.etudiant.nom} required maxLength="255" /></label>
+                  <FormField label="Prénom" error={profileErrors.prenom?.[0]}><input name="prenom" defaultValue={profile.etudiant.prenom} required maxLength="255" /></FormField>
+                  <FormField label="Nom" error={profileErrors.nom?.[0]}><input name="nom" defaultValue={profile.etudiant.nom} required maxLength="255" /></FormField>
                 </div>
                 <div className="student-form-row">
-                  <label>CNE<input name="cne" defaultValue={profile.etudiant.cne || ""} maxLength="50" /></label>
-                  <label>CNI<input name="cni" defaultValue={profile.etudiant.cni || ""} maxLength="50" /></label>
+                  <FormField label="CNE" error={profileErrors.cne?.[0]}><input name="cne" defaultValue={profile.etudiant.cne || ""} maxLength="50" /></FormField>
+                  <FormField label="CNI" error={profileErrors.cni?.[0]}><input name="cni" defaultValue={profile.etudiant.cni || ""} maxLength="50" /></FormField>
                 </div>
                 <h3 className="mb-[-4px] mt-2 border-t border-[#e8eff3] pt-4 text-xs font-extrabold uppercase tracking-[0.12em] text-[#547084]">Coordonnées</h3>
                 <label>Adresse e-mail<input value={profile.user.email} readOnly /></label>
-                <label>Téléphone<input name="telephone" type="tel" defaultValue={profile.etudiant.telephone || ""} maxLength="40" /></label>
+                <FormField label="Téléphone" error={profileErrors.telephone?.[0]}><input name="telephone" type="tel" defaultValue={profile.etudiant.telephone || ""} maxLength="40" /></FormField>
                 <h3 className="mb-[-4px] mt-2 border-t border-[#e8eff3] pt-4 text-xs font-extrabold uppercase tracking-[0.12em] text-[#547084]">Formation</h3>
                 <div className="student-form-row">
-                  <label>Filière<input name="filiere" defaultValue={profile.etudiant.filiere || ""} maxLength="255" /></label>
-                  <label>Niveau<input name="niveau" defaultValue={profile.etudiant.niveau || ""} maxLength="255" placeholder="Ex. Licence 3" /></label>
+                  <FormField label="Filière" error={profileErrors.filiere?.[0]}><input name="filiere" defaultValue={profile.etudiant.filiere || ""} maxLength="255" /></FormField>
+                  <FormField label="Niveau" error={profileErrors.niveau?.[0]}><input name="niveau" defaultValue={profile.etudiant.niveau || ""} maxLength="255" placeholder="Ex. Licence 3" /></FormField>
                 </div>
-                <label>Diplômes<textarea name="diplomes" defaultValue={profile.etudiant.diplomes || ""} rows="3" maxLength="5000" placeholder="Indiquez vos diplômes et années d’obtention." /></label>
+                <FormField label="Diplômes" error={profileErrors.diplomes?.[0]}><textarea name="diplomes" defaultValue={profile.etudiant.diplomes || ""} rows="3" maxLength="5000" placeholder="Indiquez vos diplômes et années d’obtention." /></FormField>
                 <h3 className="mb-[-4px] mt-2 border-t border-[#e8eff3] pt-4 text-xs font-extrabold uppercase tracking-[0.12em] text-[#547084]">Lieu et naissance</h3>
                 <div className="student-form-row">
-                  <label>Province<input name="province" defaultValue={profile.etudiant.province || ""} maxLength="255" /></label>
-                  <label>Ville<input name="ville" defaultValue={profile.etudiant.ville || ""} maxLength="255" /></label>
+                  <FormField label="Province" error={profileErrors.province?.[0]}><input name="province" defaultValue={profile.etudiant.province || ""} maxLength="255" /></FormField>
+                  <FormField label="Ville" error={profileErrors.ville?.[0]}><input name="ville" defaultValue={profile.etudiant.ville || ""} maxLength="255" /></FormField>
                 </div>
                 <div className="student-form-row">
-                  <label>Date de naissance<input name="date_naissance" type="date" defaultValue={profile.etudiant.date_naissance?.slice(0, 10) || ""} /></label>
-                  <label>Lieu de naissance<input name="lieu_naissance" defaultValue={profile.etudiant.lieu_naissance || ""} maxLength="255" /></label>
+                  <FormField label="Date de naissance" error={profileErrors.date_naissance?.[0]}><input name="date_naissance" type="date" defaultValue={profile.etudiant.date_naissance?.slice(0, 10) || ""} /></FormField>
+                  <FormField label="Lieu de naissance" error={profileErrors.lieu_naissance?.[0]}><input name="lieu_naissance" defaultValue={profile.etudiant.lieu_naissance || ""} maxLength="255" /></FormField>
                 </div>
-                <label className="student-cv-input mt-2 rounded-xl border border-dashed border-[#cfe1eb] bg-[#f7fbfd] p-4">
-                  CV (PDF, 10 Mo maximum)
+                <FormField label="CV" hint="PDF, 10 Mo maximum." error={profileErrors.cv?.[0]}>
                   <input name="cv" type="file" accept="application/pdf,.pdf" />
-                </label>
+                </FormField>
                 <div className="student-cv-actions flex flex-wrap items-center gap-3 border-t border-[#e8eff3] pt-4">
                   <button type="submit" className="student-primary mt-0 inline-flex min-h-11 items-center justify-center rounded-[10px] bg-gradient-to-r from-[#168bc9] to-[#0875ad] px-5 text-sm font-bold text-white shadow-[0_7px_16px_rgba(22,139,201,0.16)] transition hover:from-[#117bb4] hover:to-[#086895] disabled:opacity-60" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le profil"}</button>
                   {profile.etudiant.cv_path && (
@@ -405,42 +401,12 @@ export default function Etudiant() {
       </main>
 
       {applicationTarget && (
-        <div className="student-modal-backdrop" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setApplicationTarget(null);
-        }}>
-          <section className="student-modal relative w-full max-w-[650px] max-h-[90vh] overflow-auto rounded-[22px] border border-[#e1edf3] bg-white p-6 shadow-[0_28px_80px_rgba(15,36,66,0.24)] sm:p-8" role="dialog" aria-modal="true" aria-labelledby="apply-title">
-            <button type="button" className="student-modal-close" aria-label="Fermer" onClick={() => setApplicationTarget(null)}><X size={20} /></button>
-            <p className="student-eyebrow">NOUVELLE CANDIDATURE</p>
-            <h2 id="apply-title">{applicationTarget.titre}</h2>
-            <p className="student-company">{applicationTarget.entreprise?.nom}</p>
-            <form className="student-form grid gap-4" onSubmit={submitApplication}>
-              <div className="student-form-row">
-                <label>Prénom<input name="prenom" defaultValue={profile?.etudiant?.prenom || ""} required maxLength="255" /></label>
-                <label>Nom<input name="nom" defaultValue={profile?.etudiant?.nom || ""} required maxLength="255" /></label>
-              </div>
-              <div className="student-form-row">
-                <label>Numéro CNE<input name="cne" defaultValue={profile?.etudiant?.cne || ""} required maxLength="50" /></label>
-                <label>Numéro CNI<input name="cni" defaultValue={profile?.etudiant?.cni || ""} required maxLength="50" /></label>
-              </div>
-              <label>Diplômes<textarea name="diplomes" defaultValue={profile?.etudiant?.diplomes || ""} rows="3" maxLength="5000" required placeholder="Diplômes obtenus, spécialité et année." /></label>
-              <div className="student-form-row">
-                <label>Province<input name="province" defaultValue={profile?.etudiant?.province || ""} required maxLength="255" /></label>
-                <label>Ville<input name="ville" defaultValue={profile?.etudiant?.ville || ""} required maxLength="255" /></label>
-              </div>
-              <div className="student-form-row">
-                <label>Date de naissance<input name="date_naissance" type="date" max={new Date().toISOString().slice(0, 10)} defaultValue={profile?.etudiant?.date_naissance?.slice(0, 10) || ""} required /></label>
-                <label>Lieu de naissance<input name="lieu_naissance" defaultValue={profile?.etudiant?.lieu_naissance || ""} required maxLength="255" /></label>
-              </div>
-              <label>Votre motivation<textarea name="motivation" rows="6" minLength="20" maxLength="3000" required placeholder="Présentez votre motivation et votre intérêt pour ce stage (20 caractères minimum)." /></label>
-              <label className="student-cv-input">
-                CV pour cette candidature (PDF, 10 Mo maximum, facultatif)
-                <input name="cv" type="file" accept="application/pdf,.pdf" />
-                <small>Le CV sera conservé avec cette candidature. Sans fichier, le CV de votre profil reste disponible.</small>
-              </label>
-              <button type="submit" className="student-primary inline-flex min-h-11 items-center justify-center rounded-[10px] bg-gradient-to-r from-[#168bc9] to-[#0875ad] px-4 text-sm font-bold text-white shadow-[0_7px_16px_rgba(22,139,201,0.16)] transition hover:from-[#117bb4] hover:to-[#086895] disabled:cursor-not-allowed disabled:opacity-60" disabled={busy}>{busy ? "Envoi…" : "Envoyer ma candidature"}</button>
-            </form>
-          </section>
-        </div>
+        <ApplicationForm
+          offer={applicationTarget}
+          student={profile?.etudiant}
+          onSubmit={submitApplication}
+          onClose={() => setApplicationTarget(null)}
+        />
       )}
     </div>
   );

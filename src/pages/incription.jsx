@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -8,20 +8,37 @@ import {
   GraduationCap,
   LockKeyhole,
   Mail,
-  Sparkles,
   UserRound,
 } from "../components/icons.jsx";
+import UicLogo from "../components/UicLogo.jsx";
+import FormField from "../components/FormField.jsx";
 import { register } from "../services/auth.js";
+
+const benefits = {
+  etudiant: ["Consulter les offres de stage", "Suivre vos candidatures", "Soumettre vos travaux dans le planning partagé"],
+  entreprise: ["Publier vos offres de stage", "Gérer les candidatures reçues", "Attribuer des tâches et valider les travaux"],
+};
 
 const Inscription = () => {
   const navigate = useNavigate();
-  const [role, setRole] = useState("etudiant");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const role = searchParams.get("role") === "entreprise" ? "entreprise" : "etudiant";
   const [message, setMessage] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  function selectRole(role) {
+    setMessage("");
+    setFieldErrors({});
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set("role", role);
+    setSearchParams(nextParams, { replace: true, preventScrollReset: true });
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
     setMessage("");
+    setFieldErrors({});
     setSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
@@ -32,7 +49,8 @@ const Inscription = () => {
       const { user } = await register(details);
       navigate(user.role === "entreprise" ? "/entreprise" : "/etudiant");
     } catch (error) {
-      setMessage(error.message);
+      if (error.fields) setFieldErrors(error.fields);
+      else setMessage(error.message);
     } finally {
       setSubmitting(false);
     }
@@ -42,7 +60,7 @@ const Inscription = () => {
     <div className="auth-shell">
       <div className="auth-panel auth-panel--visual">
         <div className="auth-badge">
-          
+          <UicLogo />
           StageFlow
         </div>
 
@@ -52,23 +70,13 @@ const Inscription = () => {
         </h1>
 
         <p>
-          Ouvrez votre espace et commencez à construire votre avenir
-          professionnel dès aujourd’hui.
+          {role === "entreprise" ? "Ouvrez votre espace entreprise et accompagnez vos stagiaires." : "Ouvrez votre espace étudiant pour trouver et suivre votre stage."}
         </p>
 
         <div className="auth-checklist">
-          <div>
-            <CheckCircle2 size={18} />
-            Accès à toutes les offres adaptées
-          </div>
-          <div>
-            <CheckCircle2 size={18} />
-            Suivi clair de votre parcours
-          </div>
-          <div>
-            <CheckCircle2 size={18} />
-            Communication rapide avec les structures
-          </div>
+          {benefits[role].map((benefit) => (
+            <div key={benefit}><CheckCircle2 size={18} /> {benefit}</div>
+          ))}
         </div>
       </div>
 
@@ -76,7 +84,7 @@ const Inscription = () => {
         <div className="auth-card">
           
 
-          <h2>Créer mon compte</h2>
+          <div className="uic-form-heading"><UicLogo /><h2>Créer mon compte</h2></div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <fieldset className="role-fieldset">
@@ -88,7 +96,7 @@ const Inscription = () => {
                     name="role"
                     value="etudiant"
                     checked={role === "etudiant"}
-                    onChange={() => setRole("etudiant")}
+                    onChange={() => selectRole("etudiant")}
                   />
                   <GraduationCap size={18} />
                   <span>Étudiant(e)</span>
@@ -99,69 +107,54 @@ const Inscription = () => {
                     name="role"
                     value="entreprise"
                     checked={role === "entreprise"}
-                    onChange={() => setRole("entreprise")}
+                    onChange={() => selectRole("entreprise")}
                   />
                   <Building2 size={18} />
                   <span>Entreprise</span>
                 </label>
                 
               </div>
+              {fieldErrors.role && <small className="uic-field-error" role="alert">{fieldErrors.role[0]}</small>}
             </fieldset>
 
-            <label htmlFor="name">Nom complet</label>
-            <div className="input-wrap auth-input-wrap">
-              <UserRound size={18} />
+            <FormField label="Nom complet" icon={UserRound} error={fieldErrors.name?.[0]}>
               <input id="name" name="name" type="text" placeholder="Votre nom complet" required />
-            </div>
+            </FormField>
 
             {role === "etudiant" && (
               <>
-                <label htmlFor="student-id">Code étudiant</label>
-                <div className="input-wrap auth-input-wrap">
-                  <GraduationCap size={18} />
+                <FormField label="Code étudiant" icon={GraduationCap} error={fieldErrors.student_id?.[0]}>
                   <input id="student-id" name="student_id" type="text" placeholder="Votre code étudiant" required />
-                </div>
-                <label htmlFor="program">Filière </label>
-                <div className="input-wrap auth-input-wrap">
-                  <GraduationCap size={18} />
+                </FormField>
+                <FormField label="Filière" icon={GraduationCap} error={fieldErrors.program?.[0]}>
                   <input id="program" name="program" type="text" placeholder="Ex. Informatique " required />
-                </div>
+                </FormField>
               </>
             )}
 
             {role === "entreprise" && (
               <>
-                <label htmlFor="company">Nom de l’entreprise</label>
-                <div className="input-wrap auth-input-wrap">
-                  <Building2 size={18} />
+                <FormField label="Nom de l’entreprise" icon={Building2} error={fieldErrors.company_name?.[0]}>
                   <input id="company" name="company_name" type="text" placeholder="Nom de votre entreprise" required />
-                </div>
-                <label htmlFor="position">Votre fonction</label>
-                <div className="input-wrap auth-input-wrap">
-                  <BriefcaseBusiness size={18} />
+                </FormField>
+                <FormField label="Votre fonction" icon={BriefcaseBusiness} error={fieldErrors.position?.[0]}>
                   <input id="position" name="position" type="text" placeholder="Ex. Responsable RH" required />
-                </div>
+                </FormField>
               </>
             )}
 
             
-            <label htmlFor="email">Adresse email</label>
-            <div className="input-wrap auth-input-wrap">
-              <Mail size={18} />
-              <input id="email" name="email" type="email" placeholder="prenom.nom@uic.ac.ma" autoComplete="email" required />
-            </div>
+            <FormField label="Adresse email" icon={Mail} error={fieldErrors.email?.[0]}>
+              <input id="email" name="email" type="email" placeholder={role === "entreprise" ? "prenom.nom@entreprise.ma" : "prenom.nom@uic.ac.ma"} autoComplete="email" required />
+            </FormField>
 
-            <label htmlFor="password">Mot de passe</label>
-            <div className="input-wrap auth-input-wrap">
-              <LockKeyhole size={18} />
+            <FormField label="Mot de passe" icon={LockKeyhole} error={fieldErrors.password?.[0]}>
               <input id="password" name="password" type="password" placeholder="Créez un mot de passe" autoComplete="new-password" required />
-            </div>
+            </FormField>
 
-            <label htmlFor="confirm-password">Confirmer le mot de passe</label>
-            <div className="input-wrap auth-input-wrap">
-              <LockKeyhole size={18} />
+            <FormField label="Confirmer le mot de passe" icon={LockKeyhole} error={fieldErrors.password_confirmation?.[0]}>
               <input id="confirm-password" name="password_confirmation" type="password" placeholder="Confirmez votre mot de passe" autoComplete="new-password" required />
-            </div>
+            </FormField>
 
             <label className="remember-line">
               <input type="checkbox" required />

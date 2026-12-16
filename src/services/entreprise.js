@@ -29,6 +29,7 @@ async function request(path, { method = "GET", body } = {}) {
       : null;
     const error = new Error(firstValidationError || data?.message || "Une erreur est survenue.");
     error.status = response.status;
+    error.fields = data?.errors;
     throw error;
   }
 

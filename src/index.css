@@ -2,6 +2,18 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+@theme {
+  --color-stage-navy: #123b55;
+  --color-stage-blue: #087fb5;
+  --color-stage-sky: #eaf4f8;
+  --color-stage-canvas: #f4f7f9;
+  --color-stage-ink: #183448;
+  --color-stage-muted: #667b89;
+  --color-stage-line: #dce6eb;
+  --color-stage-success: #14836b;
+  --font-sans: "Geist Variable", "Montserrat Variable", sans-serif;
+}
+
 :root {
   font-family: 'Montserrat Variable', sans-serif;
   color: #142d42;
@@ -53,17 +65,25 @@ button { cursor: pointer; }
 }
 .brand strong { color: #269bd8; }
 .brand i { font-style: normal; color: #269bd8; }
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
-  background: #229cda;
-  border-radius: 10px;
-  transform: rotate(-8deg);
+.uic-logo {
+  position: relative;
+  width: 40px;
+  aspect-ratio: 360 / 250;
+  flex: none;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
 }
-.brand-mark .flaticon-icon { transform: rotate(8deg); }
+
+/* Frame the emblem at the left of the UIC logo for compact navigation. */
+.uic-logo img {
+  position: absolute;
+  top: -62%;
+  left: 0;
+  width: 333.333%;
+  max-width: none;
+  height: auto;
+}
 
 .header-nav {
   display: flex;

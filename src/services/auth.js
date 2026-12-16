@@ -19,10 +19,11 @@ async function ensureCsrfCookie() {
   }
 }
 
-async function request(path, { method = "GET", body } = {}) {
+export async function request(path, { method = "GET", body, responseType = "json", signal } = {}) {
   const headers = new Headers({ Accept: "application/json" });
+  const isForm = body instanceof FormData;
 
-  if (body) {
+  if (body && !isForm) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -35,10 +36,15 @@ async function request(path, { method = "GET", body } = {}) {
     method,
     credentials: "include",
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    signal,
+    body: body && !isForm ? JSON.stringify(body) : body,
   });
 
-  const data = response.status === 204 ? null : await response.json();
+  if (response.ok && responseType === "blob" && response.status !== 204) {
+    return response.blob();
+  }
+
+  const data = response.status === 204 ? null : await response.json().catch(() => null);
 
   if (!response.ok) {
     const firstValidationError = data?.errors
@@ -46,6 +52,7 @@ async function request(path, { method = "GET", body } = {}) {
       : null;
     const error = new Error(firstValidationError || data?.message || "Une erreur est survenue.");
     error.status = response.status;
+    error.fields = data?.errors;
     throw error;
   }
 
@@ -64,6 +71,16 @@ export async function register(details) {
 
 export function getAuthenticatedUser() {
   return request("/api/user");
+}
+
+export function getProfileImage() {
+  return request("/api/profil/image", { responseType: "blob" });
+}
+
+export async function uploadProfileImage(file) {
+  const body = new FormData();
+  body.append("image", file);
+  return request("/api/profil/image", { method: "POST", body });
 }
 
 export async function logout() {

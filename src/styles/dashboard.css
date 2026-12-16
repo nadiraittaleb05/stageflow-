@@ -1,0 +1,421 @@
+/* Shared dashboard system for student, company and administration workspaces. */
+:root {
+  font-family: "Geist Variable", "Montserrat Variable", sans-serif;
+  color: #183448;
+  background: #f4f7f9;
+}
+
+.student-shell,
+.company-shell,
+.admin-shell {
+  min-height: 100vh;
+  background: #f4f7f9;
+  color: #183448;
+  font-family: "Geist Variable", "Montserrat Variable", sans-serif;
+}
+
+.student-header,
+.company-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  height: 68px;
+  padding-inline: clamp(20px, 4vw, 56px);
+  border-bottom: 1px solid #dce6eb;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 1px 3px rgb(24 52 72 / 3%);
+}
+
+.student-header .brand,
+.company-header .brand {
+  color: #123b55;
+  font-size: 20px;
+  letter-spacing: -.06em;
+}
+
+.student-header .brand strong,
+.company-header .brand strong { color: #087fb5; }
+
+.student-logout,
+.company-logout {
+  min-height: 38px;
+  padding-inline: 14px;
+  border: 1px solid #dce6eb;
+  border-radius: 7px;
+  background: white;
+  color: #425d6d;
+  font-size: 13px;
+}
+
+.student-logout:hover,
+.company-logout:hover { border-color: #9fc8d8; background: #f4fafc; color: #087fb5; }
+
+.student-main,
+.company-main {
+  max-width: none;
+  margin: 0;
+  padding: 34px clamp(20px, 4vw, 58px) 70px;
+}
+
+.student-welcome {
+  min-height: 142px;
+  align-items: center;
+  margin-bottom: 26px;
+  padding: 25px 0;
+  border: 0;
+  border-bottom: 1px solid #dce6eb;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.student-eyebrow,
+.company-eyebrow {
+  color: #087fb5;
+  font-size: 10px;
+  letter-spacing: .13em;
+}
+
+.student-welcome h1,
+.company-heading h1 {
+  color: #123b55;
+  font-size: clamp(27px, 3vw, 36px);
+  letter-spacing: -.045em;
+}
+
+.student-welcome > div:first-child > p:last-child,
+.company-heading p:not(.company-eyebrow) {
+  color: #667b89;
+  font-size: 14px;
+}
+
+.student-tabs,
+.company-tabs {
+  position: fixed;
+  z-index: 12;
+  inset: 92px auto 22px 20px;
+  width: 232px;
+  height: max-content;
+  max-height: calc(100vh - 114px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid #dce6eb;
+  border-radius: 9px;
+  background: white;
+  box-shadow: 0 4px 14px rgb(24 52 72 / 4%);
+}
+
+.student-tab,
+.company-tab {
+  justify-content: flex-start;
+  min-height: 42px;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 6px;
+  color: #526b79;
+  font-size: 13px;
+  text-align: left;
+}
+
+.student-tab:hover,
+.company-tab:hover { background: #f3f8fa; color: #123b55; }
+
+.student-tab.active,
+.company-tab.active {
+  background: #eaf4f8;
+  color: #08749f;
+  font-weight: 700;
+}
+
+.student-tab > span,
+.company-tab > span {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: #f0f4f6;
+  color: #526b79;
+  font-size: 11px;
+  text-align: center;
+}
+
+.student-main,
+.company-main { margin-left: 260px; }
+
+.student-section-heading,
+.company-heading {
+  align-items: flex-end;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #dce6eb;
+}
+
+.student-section-heading h2,
+.student-section h2,
+.company-heading h1 { color: #123b55; }
+
+.student-search,
+.company-search {
+  border-color: #d6e1e6;
+  border-radius: 7px;
+  background: white;
+  box-shadow: none;
+}
+
+.student-card,
+.company-card {
+  border-color: #dce6eb;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 5px rgb(24 52 72 / 3%);
+}
+
+.student-card:hover,
+.company-card:hover { border-color: #b6d2dc; box-shadow: 0 6px 16px rgb(24 52 72 / 6%); }
+
+.student-primary,
+.company-primary,
+.company-danger,
+.company-secondary {
+  min-height: 39px;
+  border-radius: 6px;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.student-primary,
+.company-primary { background: #087fb5; color: white; }
+.student-primary:hover,
+.company-primary:hover:not(:disabled) { background: #066b98; }
+
+.student-alert,
+.company-alert,
+.student-success,
+.company-success { border-radius: 6px; box-shadow: none; }
+
+.company-heading { margin-bottom: 24px; }
+.company-heading .company-primary { flex: 0 0 auto; }
+.company-grid { align-items: start; }
+.company-card { padding: 20px; }
+.company-card h2 { color: #123b55; font-size: 18px; letter-spacing: -.02em; }
+.company-modal { border-radius: 10px; box-shadow: 0 18px 48px rgb(18 42 56 / 18%); }
+
+.admin-shell { background: #f4f7f9; color: #183448; }
+.admin-shell > aside {
+  width: 248px;
+  border-color: #dce6eb;
+  background: #123b55;
+}
+.admin-shell > aside > a { border-color: rgb(255 255 255 / 12%); }
+.admin-shell > aside nav button { border-radius: 6px; }
+.admin-shell > aside nav button[aria-pressed="true"] { background: #087fb5; box-shadow: none; }
+.admin-shell > div { min-width: 0; }
+.admin-shell header { border-color: #dce6eb; background: rgb(255 255 255 / 96%); }
+.admin-shell main {
+  max-width: none;
+  margin: 22px 26px;
+  padding: 30px;
+  border: 1px solid #dce6eb;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 2px 8px rgb(24 52 72 / 3%);
+}
+.admin-shell main h1 { color: #123b55; font-size: clamp(25px, 3vw, 32px); }
+.admin-shell main table { min-width: 680px; }
+.admin-shell main thead th { background: #f2f6f8; color: #526b79; }
+.admin-shell main tbody td { border-color: #e5ecef; }
+.admin-shell main tbody tr:hover { background: #f4f9fb; }
+.admin-shell main button:not([aria-pressed]) { border-radius: 6px; }
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid rgb(8 127 181 / 32%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .student-tabs,
+  .company-tabs {
+    position: sticky;
+    inset: auto;
+    width: 100%;
+    max-height: none;
+    flex-direction: row;
+    align-items: center;
+    margin: 0 0 22px;
+    overflow-x: auto;
+  }
+  .student-tab,
+  .company-tab { flex: 0 0 auto; }
+  .student-main,
+  .company-main { margin-left: 0; }
+  .admin-shell > aside { display: none; }
+  .admin-shell main { margin: 18px 16px; padding: 22px; }
+}
+
+@media (max-width: 640px) {
+  .student-header,
+  .company-header { height: 62px; padding-inline: 16px; }
+  .student-main,
+  .company-main { padding: 22px 16px 48px; }
+  .student-welcome { min-height: 0; padding: 8px 0 20px; }
+  .company-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .company-heading .company-primary { width: 100%; }
+  .admin-shell main { margin: 12px 8px; padding: 18px 14px; }
+  .admin-shell main > div:first-child { margin-bottom: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+/* Sidebar dashboard inspired by the supplied portal reference. */
+.student-header,
+.company-header,
+.admin-shell > div > header {
+  height: 58px;
+  padding-inline: 28px;
+  border: 0;
+  background: #0879ad;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(11 54 78 / 12%);
+}
+.student-header .brand,
+.company-header .brand,
+.student-header .brand strong,
+.company-header .brand strong { color: #fff; }
+.student-header .brand i { color: #d9f3ff; }
+.student-logout,
+.company-logout,
+.admin-shell > div > header button {
+  border-color: rgb(255 255 255 / 34%);
+  color: #fff;
+  background: rgb(255 255 255 / 10%);
+}
+.dashboard-sidebar {
+  position: fixed;
+  z-index: 14;
+  top: 58px;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  width: 260px;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px 16px 14px;
+  border-right: 1px solid #dce6eb;
+  background: #fff;
+}
+.dashboard-sidebar-profile {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 7px 6px 20px;
+  border-bottom: 1px solid #e1e8ec;
+  color: #0879ad;
+  text-align: center;
+}
+.dashboard-sidebar-profile strong { font-size: 15px; }
+.dashboard-sidebar-profile small { color: #6c8290; font-size: 12px; }
+.dashboard-profile-details { display: grid; gap: 3px; }
+.dashboard-avatar-button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #075d86;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dashboard-avatar-button:hover:not(:disabled) { background: #f2f9fc; }
+.dashboard-avatar-button:focus-visible { outline: 2px solid #0879ad; outline-offset: 2px; }
+.dashboard-avatar-button:disabled { cursor: wait; }
+.dashboard-avatar {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  color: #0879ad;
+  background: #e7f4fa;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+}
+.dashboard-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.dashboard-avatar .dashboard-avatar-logo { object-fit: contain; }
+.dashboard-avatar-error { margin: 4px 0 0; color: #a52020; font-size: 12px; }
+.dashboard-menu-title {
+  margin: 18px 3px 10px;
+  padding: 7px 10px;
+  color: #fff;
+  background: #0879ad;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+.dashboard-sidebar nav { display: grid; }
+.dashboard-side-link,
+.dashboard-side-logout {
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid #d9e3e9;
+  color: #0879ad;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.dashboard-side-link:hover,
+.dashboard-side-link.active { background: #eaf5fa; color: #075d86; }
+.dashboard-side-link.active { box-shadow: inset 3px 0 #0879ad; font-weight: 750; }
+.dashboard-side-logout { margin-top: auto; border-top: 1px solid #d9e3e9; border-bottom: 0; }
+.student-tabs,
+.company-tabs { display: none; }
+.student-main,
+.company-main { margin-left: 260px; }
+.admin-shell > aside { background: #fff; color: #0879ad; }
+.admin-shell > aside > a { border-color: #dce6eb; }
+.admin-shell > aside > a > span:last-child { color: #123b55; }
+.admin-shell > aside > a > span:first-child { background: #0879ad; }
+.admin-shell > aside .px-4 > p { color: #0879ad; }
+.admin-shell > aside nav button { color: #0879ad; }
+.admin-shell > aside nav button:hover { background: #eff8fc; color: #075d86; }
+.admin-shell > aside nav button[aria-pressed="true"] { background: #eaf5fa; color: #075d86; box-shadow: inset 3px 0 #0879ad; }
+.admin-shell > div > header p { color: #fff !important; }
+.admin-shell > div > nav { background: #0879ad; }
+@media (max-width: 1023px) {
+  .dashboard-sidebar { position: static; width: auto; max-height: none; padding: 10px 14px; border-right: 0; border-bottom: 1px solid #dce6eb; }
+  .dashboard-sidebar-profile { justify-items: start; padding: 0 0 8px; text-align: left; }
+  .dashboard-profile-details { display: none; }
+  .dashboard-avatar-button { grid-auto-flow: column; align-items: center; gap: 8px; padding-inline: 0 8px; }
+  .dashboard-avatar { width: 40px; height: 40px; font-size: 24px; }
+  .dashboard-menu-title,.dashboard-side-logout { display: none; }
+  .dashboard-sidebar nav { display: flex; gap: 4px; overflow-x: auto; }
+  .dashboard-side-link { min-height: 40px; flex: 0 0 auto; border: 0; border-radius: 6px; }
+  .dashboard-side-link.active { box-shadow: inset 0 -3px #0879ad; }
+  .student-tabs,.company-tabs { display: none; }
+  .student-main,.company-main { margin-left: 0; }
+  .admin-shell > aside { display: none; }
+}
+@media (max-width: 640px) {
+  .student-header,.company-header,.admin-shell > div > header { height: 56px; padding-inline: 15px; }
+  .dashboard-sidebar { padding: 8px; }
+}

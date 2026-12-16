@@ -35,6 +35,7 @@ async function request(path, { method = "GET", body } = {}) {
       : null;
     const error = new Error(firstValidationError || data?.message || "Une erreur est survenue.");
     error.status = response.status;
+    error.fields = data?.errors;
     throw error;
   }
 
@@ -55,14 +56,9 @@ export const updateUserStatus = (id, statut) =>
   });
 export const deleteUser = (id) =>
   request(`/api/admin/utilisateurs/${id}`, { method: "DELETE" });
-export const getConventions = () => request("/api/admin/conventions");
 export const getConventionDocument = () => request("/api/admin/convention-document");
 export const uploadConvention = (file) => {
   const body = new FormData();
   body.append("fichier", file);
   return request("/api/admin/convention-document", { method: "POST", body });
 };
-export const confirmConvention = (id) =>
-  request(`/api/admin/conventions/${id}/confirmer`, { method: "POST" });
-export const retryConventionEmail = (id) =>
-  request(`/api/admin/conventions/${id}/relancer`, { method: "POST" });

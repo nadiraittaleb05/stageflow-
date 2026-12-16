@@ -1,0 +1,85 @@
+.stage-tasks,
+.stage-task-board,
+.stage-task-week {
+  display: grid;
+  gap: 16px;
+  color: #173a52;
+}
+
+.stage-tasks-header,
+.stage-task-overview,
+.stage-task-card-header,
+.stage-task-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.stage-tasks-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #123b55;
+  font-size: clamp(1.2rem, 3vw, 1.55rem);
+  font-weight: 800;
+}
+
+.stage-tasks-header h2 i { color: #0879ad; }
+.stage-tasks-header p, .stage-task-overview p, .stage-task-message { margin-top: 3px; color: #526b7b; font-size: .9rem; }
+.stage-task-selector { width: min(100%, 320px); }
+
+.stage-task-overview,
+.stage-task-card,
+.stage-task-form {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid #dce6eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.stage-task-overview h3, .stage-task-card h4 { overflow-wrap: anywhere; font-size: 1.05rem; font-weight: 800; }
+.stage-task-overview > div:first-child, .stage-task-card-header > div { flex: 1 1 180px; min-width: 0; }
+.stage-task-actions { justify-content: flex-start; gap: 8px; }
+.stage-task-actions button:disabled { cursor: wait; opacity: .65; }
+.stage-task-progress { display: flex; align-items: center; gap: 12px; width: 100%; font-size: .8rem; color: #526b7b; }
+.stage-task-progress progress { width: min(100%, 220px); height: 10px; accent-color: #0879ad; }
+.stage-task-week { gap: 8px; }
+.stage-task-week > h3 { color: #35576d; font-size: .9rem; font-weight: 800; }
+.stage-task-card { display: grid; gap: 12px; }
+.stage-task-card-header { align-items: flex-start; }
+.stage-task-date { color: #526b7b; font-size: .8rem; }
+.stage-task-text, .stage-task-feedback span { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+
+.stage-task-submission { display: grid; gap: 6px; padding: 10px 12px; border-radius: 7px; background: #f5f9fc; }
+.stage-task-resources { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.stage-task-resources:empty { display: none; }
+.stage-task-resources a, .stage-task-resources button, .stage-task-history summary { color: #075d86; font-size: .85rem; font-weight: 700; overflow-wrap: anywhere; text-align: left; }
+.stage-task-resources a:hover, .stage-task-resources button:hover { text-decoration: underline; }
+.stage-task-feedback { display: grid; gap: 3px; padding: 8px 10px; border-left: 3px solid #a06d18; background: #fff6e4; color: #67470d; font-size: .85rem; }
+.stage-task-history summary { cursor: pointer; }
+.stage-task-history .stage-task-submission { margin-top: 8px; }
+
+.stage-task-form fieldset, .stage-task-selector, .stage-task-form label { display: grid; gap: 6px; min-inline-size: 0; }
+.stage-task-form fieldset { gap: 12px; }
+.stage-task-form-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.stage-task-form label, .stage-task-selector { align-content: start; font-size: .85rem; font-weight: 700; }
+.stage-task-form label span, .stage-task-form small, .stage-task-form p { color: #526b7b; font-size: .8rem; font-weight: 400; }
+.stage-task-form input, .stage-task-form textarea, .stage-task-selector select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #b9cdd8;
+  border-radius: 7px;
+  background: #fff;
+  color: #173a52;
+  font-weight: 500;
+}
+.stage-task-form textarea { resize: vertical; }
+.stage-task-form input:focus-visible, .stage-task-form textarea:focus-visible, .stage-task-selector select:focus-visible {
+  outline: 2px solid #0879ad;
+  outline-offset: 2px;
+}
